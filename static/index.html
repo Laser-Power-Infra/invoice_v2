@@ -3,221 +3,597 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Invoice Upload</title>
+<title>Freight bill desk</title>
+<script>document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");</script>
 <style>
-  /* tokens and components follow sheet-data-automation's upload page */
   :root {
-    --bg:#f4f6fa; --card:#fff; --text:#0e1a2b; --muted:#5b677a; --line:rgba(14,26,43,.12);
-    --fill:rgba(14,26,43,.05);
-    --ok:#15803d; --ok-bg:rgba(22,163,74,.12); --warn:#b45309; --warn-bg:rgba(217,119,6,.14);
-    --err:#c81e1e; --err-bg:rgba(220,38,38,.1);
-    --glass:rgba(244,246,250,.72); --glass-edge:rgba(255,255,255,.8);
-    --lift:0 1px 2px rgba(14,26,43,.06), 0 12px 32px rgba(14,26,43,.08);
-    --spring:linear(0, .18 8%, .45 20%, .68 34%, .83 48%, .92 62%, .97 78%, 1);
-    --r-s:.5rem; --r-l:1.25rem; --c:#2f6fde; --on:#fff;
+    --ground:#121417; --panel:#16191d; --tile:#1d2126; --tile-hi:#252a30; --plate:#0c0e10;
+    --line:rgba(239,236,228,.09); --line-2:rgba(239,236,228,.16);
+    --ink:#efece4; --ink-2:#a7adb3; --ink-3:#8f969d;
+    --amber:#f2b632; --green:#3fb37f; --red:#ee6b56;
+    --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+    /* Bahnschrift is Windows' DIN face, the lettering of transport signage; no web font on the office LAN */
+    --board:"Bahnschrift SemiCondensed","Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",sans-serif;
+    --out:cubic-bezier(.16,1,.3,1);
+    --split:#0d0f11; --over:#1b1a15; --hover:#2d333a; --shade:rgba(0,0,0,.75);
+    color-scheme:dark;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg:#0b1220; --card:#131c2e; --text:#eef2f9; --muted:#97a3b8; --line:rgba(238,242,249,.13);
-      --fill:rgba(238,242,249,.07);
-      --ok:#4ade80; --ok-bg:rgba(74,222,128,.14); --warn:#fbbf24; --warn-bg:rgba(251,191,36,.15);
-      --err:#ff8a80; --err-bg:rgba(255,99,90,.16);
-      --glass:rgba(11,18,32,.7); --glass-edge:rgba(255,255,255,.1);
-      --lift:0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.4); --c:#6b9bff; --on:#07142e;
-    }
+  /* light: same board, printed on a cool white sheet; state inks darkened to hold 4.5:1 */
+  :root[data-theme=light] {
+    --ground:#e9ecef; --panel:#f7f8f9; --tile:#e1e5e9; --tile-hi:#d6dbe0; --plate:#dde1e5;
+    --line:rgba(18,20,23,.1); --line-2:rgba(18,20,23,.18);
+    --ink:#15181b; --ink-2:#454d55; --ink-3:#586069;
+    --amber:#8a5d00; --green:#17703f; --red:#b8341f;
+    --split:#b9c0c7; --over:#fbf3dc; --hover:#cdd3d9; --shade:rgba(18,20,23,.18);
+    color-scheme:light;
   }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text);
-         font:100%/1.5 -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", sans-serif; }
-  h1, h2, h3 { font-family:ui-rounded, -apple-system, system-ui, "Segoe UI", sans-serif; margin:0; }
-  header { position:sticky; top:0; z-index:5; background:var(--glass); border-bottom:1px solid var(--line);
-           -webkit-backdrop-filter:blur(20px) saturate(180%); backdrop-filter:blur(20px) saturate(180%); }
-  .bar { max-width:110rem; margin:0 auto; padding:.85rem 1rem; display:flex; align-items:center; gap:.8rem; }
-  .logo { display:flex; gap:.22rem; } .logo i { width:.55rem; height:1.5rem; border-radius:.2rem; }
-  h1 { font-size:1.4rem; line-height:1.1; letter-spacing:-.03em; font-weight:750; }
-  .sub { color:var(--muted); font-size:.88rem; margin:0 0 0 auto; text-align:right; }
-  main { max-width:110rem; margin:0 auto; padding:1.5rem 1rem 4rem; display:grid; gap:1.1rem; }
+  html { background:var(--ground); scrollbar-color:var(--tile-hi) var(--ground); }
+  body { margin:0; color:var(--ink); font:400 .9375rem/1.5 var(--sans); font-variant-numeric:tabular-nums; }
+  ::selection { background:var(--amber); color:#121417; }
+  :focus-visible { outline:2px solid var(--amber); outline-offset:2px; }
+  button { font:inherit; color:inherit; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .caps { font-family:var(--board); font-stretch:semi-condensed; text-transform:uppercase; letter-spacing:.06em; }
 
-  .band { position:relative; background:var(--card); border:1px solid var(--line); border-radius:var(--r-l);
-          padding:1.25rem 1.25rem 1.25rem 1.6rem; overflow:hidden; }
-  .band::before { content:""; position:absolute; inset:0 auto 0 0; width:.45rem; background:var(--k, var(--c)); }
-  .band.ok { --k:var(--ok); } .band.bad { --k:var(--warn); } .band.err { --k:var(--err); }
-  .head { display:flex; align-items:center; gap:.4rem .8rem; flex-wrap:wrap; }
-  .head h2 { font-size:1.15rem; letter-spacing:-.02em; font-weight:700; overflow-wrap:anywhere; }
-  .head .meta { color:var(--muted); font-size:.85rem; }
-  .head .sp { flex:1; }
+  /* ---------- header ---------- */
+  header { border-bottom:1px solid var(--line); background:var(--panel); }
+  .bar { max-width:120rem; margin:0 auto; padding:.9rem 1.5rem; display:flex; align-items:center; gap:1.5rem; flex-wrap:wrap; }
+  .mark { margin:0; font:600 1.5rem/1.1 var(--board); font-stretch:semi-condensed; letter-spacing:.01em; }
+  .mark span { margin-left:.75rem; font-size:.8125rem; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-2); }
+  .tally { margin-left:auto; display:flex; gap:1.25rem; }
+  .tally div { display:grid; justify-items:end; gap:.2rem; }
+  .tally span { font-size:.72rem; color:var(--ink-2); }
 
-  .drop { display:flex; align-items:center; gap:.85rem; min-height:5.2rem; padding:1rem 1.1rem;
-          border:2px dashed color-mix(in srgb, var(--c) 45%, transparent); border-radius:var(--r-l);
-          background:color-mix(in srgb, var(--c) 7%, var(--card)); cursor:pointer;
-          transition:transform 100ms ease-out, background .2s, border-color .2s; }
-  .drop:hover { background:color-mix(in srgb, var(--c) 12%, var(--card)); }
-  .drop.over { background:color-mix(in srgb, var(--c) 20%, var(--card)); border-color:var(--c); transform:scale(1.01); }
-  .ico { flex:none; width:2.5rem; height:3rem; border-radius:.4rem; background:var(--c); color:var(--on);
-         display:grid; place-items:center; font-size:.68rem; font-weight:800; }
-  .drop .name { font-weight:600; } .drop .meta { font-size:.82rem; color:var(--muted); }
+  /* ---------- flap tile: the board's one component ---------- */
+  .flap { position:relative; display:inline-grid; place-items:center; min-width:5.6rem; padding:.28rem .55rem;
+          border-radius:3px; background:linear-gradient(var(--tile) 0 calc(50% - .5px), var(--split) calc(50% - .5px) calc(50% + .5px), var(--tile) calc(50% + .5px));
+          font:600 .8125rem/1.2 var(--board); font-stretch:semi-condensed; letter-spacing:.08em; text-transform:uppercase;
+          color:var(--ink-2); white-space:nowrap; }
+  .flap .leaf { position:absolute; inset:0; display:grid; place-items:center; border-radius:inherit; background:var(--tile);
+                backface-visibility:hidden; }
+  .flap .top { clip-path:inset(0 0 50% 0); }
+  .flap .bot { clip-path:inset(50% 0 0 0); }
+  .flap.num { min-width:3.4rem; padding:.35rem .6rem; font-size:1.625rem; line-height:1.1; color:var(--ink); }
+  .flap.tick { min-width:3.1rem; margin-left:.4rem; color:var(--amber); }
+  tr.row:not(.reading) .flap.tick { color:var(--ink-3); }  /* after the read it is just the time taken */
+  .flap[data-s=reading] { color:var(--amber); }
+  .flap[data-s=cleared] { color:var(--green); }
+  .flap[data-s=query], .flap[data-s=error], .flap[data-s=rejected] { color:var(--red); }
+  .flap[data-s=approved] { color:var(--panel); background:var(--green); }
+  .flap[data-s=rejected] { box-shadow:inset 0 0 0 1px var(--red); }
+  .tally .tq .flap { color:var(--amber); } .tally .ta .flap { color:var(--green); } .tally .tx .flap { color:var(--red); }
+  /* theme switch: a two-position tile, the thumb slides to the active mode */
+  .theme { position:relative; display:grid; grid-template-columns:1fr 1fr; place-items:center; width:3.75rem; height:2rem; padding:0;
+           border:1px solid var(--line-2); border-radius:4px; background:var(--tile); color:var(--ink-3); cursor:pointer;
+           transition:border-color .2s var(--out); }
+  .theme:hover { border-color:color-mix(in srgb, var(--amber) 55%, transparent); }
+  .theme::before { content:""; position:absolute; top:2px; bottom:2px; left:2px; width:calc(50% - 2px); border-radius:3px;
+                   background:var(--panel); box-shadow:0 1px 3px var(--shade); transition:transform .28s cubic-bezier(.34,1.45,.5,1); }
+  [data-theme=light] .theme::before { transform:translateX(100%); }
+  .theme svg { position:relative; width:1rem; height:1rem; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;
+               transition:color .2s var(--out), transform .28s var(--out); }
+  [data-theme=dark] .theme .moon, [data-theme=light] .theme .sun { color:var(--amber); transform:rotate(-12deg); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation:none; mix-blend-mode:normal; }
 
-  button { padding:.45rem .9rem; border:0; border-radius:var(--r-s); background:var(--fill); color:var(--text);
-           font:inherit; font-size:.88rem; font-weight:600; cursor:pointer; }
-  button:active { transform:scale(.97); }
-  :focus-visible { outline:3px solid var(--c); outline-offset:2px; }
+  main { max-width:120rem; margin:0 auto; padding:1.25rem 1.5rem 4rem; display:grid; gap:1rem; }
 
-  .banner { margin-top:.8rem; padding:.65rem .85rem; border-radius:var(--r-s); font-size:.9rem; line-height:1.4; }
-  .banner.ok { background:var(--ok-bg); color:var(--ok); } .banner.warn { background:var(--warn-bg); color:var(--warn); }
-  .banner.err { background:var(--err-bg); color:var(--err); } .banner.info { background:var(--fill); color:var(--muted); }
-  .pill { display:inline-block; padding:.1rem .6rem; border-radius:1rem; font-size:.8rem; font-weight:650; margin:.15rem .2rem 0 0; }
-  .pill.ok { background:var(--ok-bg); color:var(--ok); } .pill.bad { background:var(--err-bg); color:var(--err); }
-  .busy { display:inline-block; width:.7rem; height:.7rem; border-radius:50%; background:var(--c);
-          animation:pulse 1s ease-in-out infinite; vertical-align:-.05rem; margin-right:.4rem; }
-  @keyframes pulse { 50% { opacity:.25; } }
+  /* ---------- gate ---------- */
+  .gate { display:flex; align-items:center; gap:1rem; padding:1rem 1.25rem; min-height:4.75rem; cursor:pointer;
+          border:1px dashed var(--line-2); border-radius:6px; background:var(--panel);
+          transition:border-color .2s var(--out), background-color .2s var(--out); }
+  .gate:hover { border-color:color-mix(in srgb, var(--amber) 45%, transparent); }
+  .gate.over { border-style:solid; border-color:var(--amber); background:var(--over); }
+  .gate b { display:block; font-weight:600; }
+  .gate p { margin:0; color:var(--ink-2); font-size:.85rem; }
+  .gate .pick { margin-left:auto; flex:none; padding:.5rem 1rem; border:0; border-radius:4px; background:#f2b632; color:#121417;
+                font-weight:650; cursor:pointer; transition:transform .1s var(--out); }
+  .gate .pick:active { transform:scale(.97); }
 
-  h3 { font-size:.8rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:1.2rem 0 .5rem; }
-  .kv { display:grid; grid-template-columns:repeat(auto-fill, minmax(12rem, 1fr)); gap:.45rem; }
-  .kv div { padding:.45rem .7rem; border-radius:var(--r-s); background:var(--fill); overflow-wrap:anywhere; }
-  .kv span { display:block; font-size:.75rem; color:var(--muted); }
-  .kv b { font-weight:600; font-variant-numeric:tabular-nums; }
-  .scroll { overflow:auto; border-radius:var(--r-s); border:1px solid var(--line); }
-  table { width:100%; border-collapse:collapse; font-size:.82rem; font-variant-numeric:tabular-nums; }
-  th, td { text-align:left; padding:.38rem .6rem; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { background:var(--fill); color:var(--muted); font-weight:600; white-space:nowrap; }
-  td.n { text-align:right; } tr:last-child td { border-bottom:0; }
-  .dash { color:var(--muted); }
-  /* invoice next to the parsed result */
-  .split.side { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1.2rem; align-items:start; }
-  .pdf { margin-top:.8rem; position:sticky; top:4.8rem; }
-  .pdf iframe { width:100%; height:calc(100vh - 6rem); min-height:30rem; border:1px solid var(--line);
-                border-radius:var(--r-s); background:var(--fill); }
-  .pv.on { background:var(--c); color:var(--on); }
-  @media (max-width:60rem) { .split.side { grid-template-columns:1fr; } .pdf { position:static; } .pdf iframe { height:75vh; } }
+  /* ---------- board ---------- */
+  .board { container-type:inline-size; overflow-x:auto; padding:.25rem .5rem .5rem; border:1px solid var(--line); border-radius:6px; background:var(--panel); }
+  table { width:100%; border-collapse:collapse; }
+  /* fixed layout: columns never grow with their content, long values end in an ellipsis (full text in the title and the sheet) */
+  .board > table { min-width:62rem; table-layout:fixed; }
+  th.w-no { width:3.5rem; } th.w-amt { width:9.5rem; } th.w-mk { width:4.25rem; } th.w-st { width:11rem; } th.rmc { width:3.25rem; }
+  tr.row > td.rmc { padding-left:.25rem; padding-right:.25rem; text-overflow:clip; }
+  thead th { position:sticky; top:0; z-index:1; background:var(--panel); padding:.65rem .75rem; text-align:left; white-space:nowrap;
+             border-bottom:1px solid var(--line-2); font:600 .72rem/1 var(--board); font-stretch:semi-condensed;
+             letter-spacing:.09em; text-transform:uppercase; color:var(--ink-3); }
+  th.r, td.r { text-align:right; } th.c, td.c { text-align:center; }
+  tr.row > td { padding:.55rem .75rem; border-bottom:1px solid var(--line); white-space:nowrap; vertical-align:middle; overflow:hidden; text-overflow:ellipsis;
+                transition:opacity .2s var(--out), background-color .2s var(--out); }
+  tr.row { cursor:pointer; }
+  tr.row:hover > td { background:color-mix(in srgb, var(--ink) 4%, transparent); }
+  tr.row.new { animation:arrive .24s var(--out); }
+  @keyframes arrive { from { clip-path:inset(0 0 100% 0); transform:translateY(-.35rem); } }
+  td.no { color:var(--ink-3); font-family:var(--board); }
+  td.file { font-weight:600; }
+  td.vendor { color:var(--ink-2); }
+  td.amt { font-weight:600; }
+  /* dim by ink, not opacity, so dimmed text keeps 4.5:1; the row being read stays lit */
+  .board.focus tr.row:not(.open):not(.reading) > td { color:var(--ink-3); }
+  .board.focus tr.row:not(.open):not(.reading) .mk { opacity:.6; }
+  tr.row.open > td { background:var(--tile-hi); border-bottom-color:transparent; box-shadow:0 6px 14px -8px var(--shade); }
+  .x { display:inline-grid; place-items:center; border:0; background:none; color:var(--ink-3); cursor:pointer; padding:.3rem; border-radius:3px; }
+  .x svg { width:.85rem; height:.85rem; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
+  .x:hover { color:var(--ink); background:var(--tile-hi); }
 
-  #toasts { position:fixed; right:1rem; bottom:1rem; display:flex; flex-direction:column; gap:.5rem; z-index:10;
-            max-width:min(24rem, calc(100vw - 2rem)); }
-  .toast { background:var(--card); border:1px solid var(--line); border-radius:1rem; padding:.75rem .9rem;
-           font-size:.9rem; box-shadow:var(--lift); animation:in .45s var(--spring); }
-  .toast.error { border-color:var(--err); color:var(--err); }
-  @keyframes in { from { opacity:0; transform:translateX(1.5rem); } }
-  @media (max-width:36rem) { .sub { display:none; } .band { padding-left:1.4rem; } }
-  @media (prefers-reduced-motion: reduce) { * { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+  /* check marks live in fixed cells: filled pass, struck fail, hollow not checked */
+  .mk { display:inline-grid; place-items:center; width:1.35rem; height:1.35rem; border-radius:3px; border:1px solid var(--line-2); vertical-align:middle; }
+  .mk svg { width:.85rem; height:.85rem; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+  .mk[data-m=pass] { background:var(--green); border-color:var(--green); color:var(--panel); }
+  .mk[data-m=fail] { background:var(--red); border-color:var(--red); color:var(--panel); }
+  .mk[data-m=wait] { border-style:dashed; border-color:var(--line); }
+  .mk.land { animation:land .2s var(--out) calc(var(--i) * 70ms) backwards; }
+  @keyframes land { from { transform:scale(.55); opacity:0; } }
+  .code { font-family:var(--board); font-stretch:semi-condensed; letter-spacing:.03em; white-space:nowrap; }
+  tr.ghost-msg td { padding:1rem .75rem .5rem; color:var(--ink-2); text-align:center; }
+
+  tr.ghost td { padding:.55rem .75rem; border-bottom:1px solid var(--line); }
+  tr.ghost .flap { opacity:.5; }
+  tr.ghost i { display:block; height:.6rem; border-radius:2px; background:var(--tile); }
+
+  /* ---------- sheet: opens under its row ---------- */
+  tr.sheet > td { padding:0; border-bottom:1px solid var(--line-2); background:var(--tile); }
+  .fold { display:grid; grid-template-rows:0fr; transition:grid-template-rows .25s var(--out); }
+  .fold > div { overflow:clip; min-height:0; }  /* clip, not hidden: hidden would trap the sticky scan plate */
+  tr.sheet.open .fold { grid-template-rows:1fr; }
+  /* sized to the board, not its content, so a sheet never widens the table and stays in view when it scrolls */
+  .sheet-in { position:sticky; left:0; width:100cqi; display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:1.5rem; padding:1.25rem 1.5rem 1.5rem; white-space:normal; }
+  .verdict { display:flex; align-items:flex-start; gap:1rem; flex-wrap:wrap; }
+  .verdict .flap { min-width:7rem; font-size:.95rem; padding:.4rem .7rem; }
+  .verdict ul { margin:0; padding:0 0 0 1rem; color:var(--ink); }
+  .verdict li { margin:.1rem 0; } .verdict li::marker { color:var(--red); }
+  .verdict > div:not(.acts) { flex:1 1 16rem; min-width:0; }
+  .verdict p, .verdict li { overflow-wrap:anywhere; }  /* server errors can be one unbroken string */
+  .verdict p { margin:.3rem 0 0; color:var(--ink-2); }
+  .acts { margin-left:auto; display:flex; flex-wrap:wrap; gap:.5rem; }
+  .acts .btn { white-space:nowrap; }
+  .gatebar { display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; margin-top:1rem; padding:.75rem; border:1px solid var(--line-2); border-radius:4px; background:var(--panel); }
+  .gatebar p { margin:0; color:var(--ink-2); font-size:.85rem; }
+  .gatebar kbd { font:600 .75rem var(--board); padding:.05rem .35rem; border:1px solid var(--line-2); border-radius:3px; }
+  .btn.ok { background:var(--green); border-color:var(--green); color:var(--panel); }
+  .btn.ok:hover { filter:brightness(1.08); background:var(--green); }
+  .btn.no { color:var(--red); border-color:var(--red); background:transparent; }
+  h3 .sec { margin-left:.5rem; letter-spacing:.04em; text-transform:none; font-weight:600; }
+  h3 .sec[data-m=pass] { color:var(--green); } h3 .sec[data-m=fail] { color:var(--red); }
+  .btn { display:inline-block; color:var(--ink); text-decoration:none; padding:.42rem .85rem; border:1px solid var(--line-2); border-radius:4px; background:var(--tile-hi); cursor:pointer; font-size:.85rem; font-weight:600;
+         transition:background-color .15s var(--out), transform .1s var(--out); }
+  .btn:hover { background:var(--hover); } .btn:active { transform:scale(.97); }
+
+  h3 { margin:1.5rem 0 .5rem; font:600 .75rem/1 var(--board); font-stretch:semi-condensed; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-3); }
+  .grid { border:1px solid var(--line); border-radius:4px; overflow:auto; background:var(--panel); }
+  .grid table { font-size:.8125rem; }
+  .grid th { padding:.45rem .6rem; text-align:left; white-space:nowrap; background:var(--plate); color:var(--ink-3);
+             font:600 .7rem/1 var(--board); font-stretch:semi-condensed; letter-spacing:.08em; text-transform:uppercase; }
+  .grid td { padding:.45rem .6rem; border-top:1px solid var(--line); vertical-align:top; }
+  .grid td.n { text-align:right; white-space:nowrap; }
+  .grid td.code { font-size:.875rem; }
+  .checks td:first-child { font-weight:600; white-space:nowrap; }
+  .checks td.res { width:2.5rem; text-align:center; }
+  .checks tr.fail td { background:color-mix(in srgb, var(--red) 8%, transparent); }
+
+  /* title block: ruled cells, no cards */
+  .block { display:grid; grid-template-columns:repeat(auto-fill, minmax(11.5rem, 1fr)); border:1px solid var(--line); border-radius:4px;
+           background:var(--panel); overflow:hidden; }
+  .block div { padding:.5rem .7rem; border-right:1px solid var(--line); border-bottom:1px solid var(--line); margin:0 -1px -1px 0; overflow-wrap:anywhere; }
+  .block span { display:block; font-size:.72rem; color:var(--ink-3); }
+  .block b { font-weight:600; }
+  .block .code, .checks .code { white-space:normal; overflow-wrap:anywhere; }  /* codes wrap inside their cell, never over the next one */
+  .block .bad { background:color-mix(in srgb, var(--red) 9%, transparent); }
+  .block .bad span, .nil { color:var(--red); }
+  .nil { font-weight:500; font-style:italic; }
+  .info { padding:.6rem .75rem; border:1px solid var(--line); border-radius:4px; color:var(--ink-2); background:var(--panel); }
+
+  .plate { position:sticky; top:1rem; align-self:start; padding:.5rem; border-radius:4px; background:var(--plate); border:1px solid var(--line); }
+  .plate iframe { display:block; width:100%; height:calc(100vh - 4rem); min-height:32rem; border:0; border-radius:2px; background:var(--tile-hi); filter:brightness(.94); }
+
+  /* wide screens: no horizontal scroller, so the board header and the scan plate can stick to the page */
+  @media (min-width:70.01rem) { .board { overflow-x:visible; } }
+  @media (max-width:70rem) {
+    .sheet-in { grid-template-columns:minmax(0,1fr); }
+    .plate { position:static; } .plate iframe { height:80vh; }
+  }
+  @media (max-width:48rem) {
+    .bar, main { padding-left:1rem; padding-right:1rem; }
+    .tally { margin-left:0; }
+    .gate { flex-wrap:wrap; } .gate .pick { margin-left:0; }
+    .board { padding:.25rem; }
+    .board > table { min-width:0; }
+    .hide-s { display:none; }
+    tr.row > td, tr.ghost td, thead th { padding-left:.4rem; padding-right:.4rem; }
+    .w-no, td.no { display:none; }  /* phone: the file name needs the room more than the row number */
+    th.w-mk { width:2.9rem; } th.w-st { width:5.6rem; }
+    .flap.tick { display:none; margin-left:0; }
+    tr.row.reading .flap.tick { display:inline-grid; } tr.row.reading .st { display:none; }  /* the ticking seconds stand in for READING */
+    .flap { min-width:4.2rem; padding-left:.35rem; padding-right:.35rem; }
+    .rmc { display:none; }  /* Remove stays in the open sheet */
+    .plate { display:none; }
+    .sheet-in { padding:1rem; }
+    .acts { margin-left:0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; }
+  }
 </style>
 </head>
 <body>
-<header><div class="bar">
-  <span class="logo" aria-hidden="true"><i style="background:#2f6fde"></i><i style="background:#0b9c88"></i><i style="background:#e8801a"></i></span>
-  <h1>Freight invoice upload</h1>
-  <p class="sub">Drop transporter bills (with the freight order) to see what was read and whether it checks out.</p>
-</div></header>
-<main id="main">
-  <section class="band">
-    <div class="drop" tabindex="0" role="button" aria-label="Choose bill PDFs">
-      <span class="ico" aria-hidden="true">PDF</span>
-      <div><div class="name">Drop bill PDFs here or choose files</div>
-        <div class="meta">Each PDF takes about 20 seconds. Several files are read one after another.</div></div>
+<header>
+  <div class="bar">
+    <h1 class="mark">Freight bill desk <span>Laser Power &amp; Infra</span></h1>
+    <div class="tally" aria-label="Board totals">
+      <div class="tq"><span class="caps">In queue</span><span class="flap num" id="nq">0</span></div>
+      <div class="tr"><span class="caps">To review</span><span class="flap num" id="nr">0</span></div>
+      <div class="ta"><span class="caps">Approved</span><span class="flap num" id="na">0</span></div>
+      <div class="tx"><span class="caps">Rejected</span><span class="flap num" id="nx">0</span></div>
     </div>
-    <input type="file" accept="application/pdf,.pdf" multiple hidden>
-  </section>
-  <div id="results" style="display:grid; gap:1.1rem"></div>
+    <button class="theme" type="button" id="theme" role="switch" aria-label="Light theme">
+      <svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.6 10.1A5.8 5.8 0 0 1 5.9 2.4a5.8 5.8 0 1 0 7.7 7.7z"/></svg>
+      <svg class="sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.9"/><path d="M8 1.2v1.5M8 13.3v1.5M1.2 8h1.5M13.3 8h1.5M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="gate" tabindex="0" role="button" aria-label="Add bill PDFs">
+    <div><b id="gate-t">Drop transporter bills here</b>
+      <p>Each PDF with its freight order page. Read one at a time, about 20 s each.</p></div>
+    <button class="pick" type="button" tabindex="-1">Choose files</button>
+  </div>
+  <input type="file" accept="application/pdf,.pdf" multiple hidden>
+
+  <div class="board" id="board">
+    <table>
+      <thead><tr>
+        <th scope="col" class="w-no">No.</th><th scope="col">Bill file</th><th scope="col" class="hide-s">Vendor</th>
+        <th scope="col" class="hide-s">Bill no</th><th scope="col" class="hide-s">FO no</th><th scope="col" class="r hide-s w-amt">Amount</th>
+        <th scope="col" class="c w-mk">FO</th><th scope="col" class="c w-mk">Rate</th><th scope="col" class="c w-mk">Totals</th>
+        <th scope="col" class="w-st">Status</th><th scope="col" class="rmc"><span class="sr">Remove</span></th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
 </main>
-<div id="toasts" role="status" aria-live="polite"></div>
+<div class="sr" role="status" aria-live="polite" id="say"></div>
 
 <script>
-const CHECKS = { fo_no_match: "FO no", rate_match: "Rate", totals_add_up: "Totals" };
+const CHECKS = [["fo_no_match", "FO"], ["rate_match", "Rate"], ["totals_add_up", "Totals"]];
 const PROBLEM = { fo_no_match: "FO number on the bill differs from the freight order",
                   rate_match: "Bill freight does not match the FO rate",
                   totals_add_up: "Rows and charges do not add up to the grand total",
                   "no freight order read": "No freight order page was read", error: "The PDF could not be read" };
+const FLAGS = { fo_no_match: ["fo_no"], totals_add_up: ["sub_total", "other_charges", "grand_total"] };  // fields behind each check
+const MONEY = new Set(["sub_total", "other_charges", "grand_total", "amount", "rate", "value", "bill_freight"]);
+const STATUS = { queued: "Queued", reading: "Reading", cleared: "Cleared", query: "Query", error: "Error", approved: "Approved", rejected: "Rejected" };
+const READ = new Set(["cleared", "query", "error"]);
+const ICON = { pass: '<svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>',
+               fail: '<svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>' };
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const $ = (s, el = document) => el.querySelector(s);
+const rowsEl = $("#rows"), board = $("#board");
+const bills = [];
+let seq = 0, queue = Promise.resolve();
 
-const esc = (v) => { const d = document.createElement("div"); d.textContent = v; return d.innerHTML; };
-const label = (k) => k.replace(/_/g, " ");
-const fmt = (v) => v === null || v === undefined || v === "" ? '<span class="dash">—</span>'
-  : typeof v === "number" ? v.toLocaleString("en-IN", { maximumFractionDigits: 3 }) : esc(v);
-
-function toast(msg, type = "info") {
-  const el = document.createElement("div");
-  el.className = "toast " + type; el.textContent = msg;
-  document.getElementById("toasts").appendChild(el);
-  setTimeout(() => el.remove(), 7000);
+const esc = (v) => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const LABELS = { vendor_gstin: "Vendor GSTIN", vendor_pan: "Vendor PAN", buyer_gstin: "Buyer GSTIN", bill_no: "Bill no.", fo_no: "FO no.",
+  fo_date: "FO date", ref_no: "Ref. no.", ref_date: "Ref. date", carriage_regn: "Carriage regn.", cn_no: "CN no.", cn_date: "CN date",
+  lorry_no: "Lorry no.", your_inv_no: "Laser inv. no.", order_no: "Order no.", sr: "Sr.", qty: "Qty", pkgs: "Pkgs" };
+const CODES = new Set(["bill_no", "fo_no", "cn_no", "lorry_no", "your_inv_no", "order_no", "vendor_gstin", "vendor_pan", "buyer_gstin"]);
+const label = (k) => LABELS[k] || k.replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
+const money = (v) => v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function fmt(v, k, empty = "") {
+  if (v === null || v === undefined || v === "") return empty;
+  if (typeof v === "number") return esc(MONEY.has(k) ? money(v) : v.toLocaleString("en-IN", { maximumFractionDigits: 3 }));
+  return esc(v);
 }
 
-function kv(obj, skip) {
-  return `<div class="kv">${Object.entries(obj).filter(([k]) => !skip.includes(k))
-    .map(([k, v]) => `<div><span>${esc(label(k))}</span><b>${fmt(v)}</b></div>`).join("")}</div>`;
+// Split-flap: the old word's top half falls away, the new word's bottom half drops into place.
+function flip(el, text, state) {
+  const was = getComputedStyle(el).color;  // the outgoing word keeps the old state's colour
+  if (state) el.dataset.s = state;
+  text = String(text);
+  const old = el.dataset.t;
+  if (old === text) return;
+  el.dataset.t = text;
+  el.textContent = text;
+  if (old === undefined || still.matches) return;
+  const leaf = (t, cls, color) => { const s = document.createElement("span"); s.className = "leaf " + cls; s.textContent = t; s.style.color = color || "";
+    s.setAttribute("aria-hidden", "true"); el.append(s); return s; };
+  const under = leaf(old, "bot", was), top = leaf(old, "top", was), bot = leaf(text, "bot");
+  top.animate([{ transform: "perspective(240px) rotateX(0)" }, { transform: "perspective(240px) rotateX(-90deg)" }],
+              { duration: 110, easing: "cubic-bezier(.55,0,1,.45)", fill: "forwards" });
+  bot.animate([{ transform: "perspective(240px) rotateX(90deg)" }, { transform: "perspective(240px) rotateX(0)" }],
+              { duration: 140, delay: 110, easing: "cubic-bezier(.16,1,.3,1)", fill: "both" })
+     .finished.then(() => { under.remove(); top.remove(); bot.remove(); });
 }
 
-function grid(items) {
-  if (!items || !items.length) return `<div class="banner info">No table rows were read.</div>`;
-  const cols = [...new Set(items.flatMap(Object.keys))]
-    .filter(c => items.some(it => it[c] !== null && it[c] !== undefined && it[c] !== ""));
-  return `<div class="scroll"><table><tr>${cols.map(c => `<th>${esc(label(c))}</th>`).join("")}</tr>${
-    items.map(it => `<tr>${cols.map(c => `<td class="${typeof it[c] === "number" ? "n" : ""}">${fmt(it[c])}</td>`)
-      .join("")}</tr>`).join("")}</table></div>`;
+function tally() {
+  const n = (f) => bills.filter(f).length;
+  flip($("#nq"), n(b => !READ.has(b.state)));
+  flip($("#nr"), n(b => READ.has(b.state) && !b.review));
+  flip($("#na"), n(b => b.review === "approved"));
+  flip($("#nx"), n(b => b.review === "rejected"));
+  ghosts();
 }
 
-function render(card, r) {
-  const b = r.bill, f = r.freight_order, m = r.match, p = r.problems || [];
-  card.className = "band " + (r.error ? "err" : p.length ? "bad" : "ok");
-  card.querySelector(".state").innerHTML = r.error ? "" :
-    Object.entries(CHECKS).map(([k, l]) => `<span class="pill ${m && m[k] ? "ok" : "bad"}">${m && m[k] ? "✓" : "✗"} ${l}</span>`).join("");
-  let html = r.error ? `<div class="banner err"><b>Could not read this PDF.</b> ${esc(r.error)}</div>`
-    : !p.length ? `<div class="banner ok"><b>Correct.</b> All required fields were read and the bill agrees with the freight order.</div>`
-    : `<div class="banner warn"><b>Check this bill:</b> ${p.map(x => esc(PROBLEM[x] || x.replace(/^missing /, "Not read: ").replace(/_/g, " "))).join("; ")}.</div>`;
-  if (m) html += `<div class="banner info">Bill freight ${fmt(m.bill_freight)} · FO rate${m.fo_rates.length > 1 ? "s" : ""} ${
-    m.fo_rates.map(fmt).join(" + ") || "—"}</div>`;
-  if (b) html += `<h3>Bill</h3>${kv(b, ["items", "missing"])}<h3>Bill rows</h3>${grid(b.items)}`;
-  if (f) html += `<h3>Freight order</h3>${kv(f, ["items"])}<h3>Freight order rows</h3>${grid(f.items)}`;
-  card.querySelector(".body").innerHTML = html;
-  const dl = card.querySelector(".dl");
-  dl.hidden = false;
-  dl.onclick = () => {
-    const { problems, ...clean } = r;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(clean, null, 2)], { type: "application/json" }));
-    a.download = r.file.replace(/\.pdf$/i, "") + ".json"; a.click(); URL.revokeObjectURL(a.href);
-  };
+function ghosts() {
+  rowsEl.querySelectorAll("tr.ghost").forEach(g => g.remove());
+  rowsEl.querySelector("tr.ghost-msg")?.remove();
+  if (bills.length) return;
+  rowsEl.insertAdjacentHTML("beforeend", '<tr class="ghost-msg"><td colspan="' + span() + '">Drop transporter bills to start. Each one gets a row on this board.</td></tr>');
+  for (let i = 0; i < 4; i++) rowsEl.insertAdjacentHTML("beforeend", `<tr class="ghost" aria-hidden="true"><td class="no"></td>
+    <td><i style="width:${[70, 55, 62, 48][i]}%"></i></td><td class="hide-s"><i style="width:60%"></i></td><td class="hide-s"><i style="width:45%"></i></td>
+    <td class="hide-s"><i style="width:70%"></i></td><td class="hide-s"><i style="width:55%;margin-left:auto"></i></td>
+    <td class="c"><span class="mk" data-m="wait"></span></td><td class="c"><span class="mk" data-m="wait"></span></td><td class="c"><span class="mk" data-m="wait"></span></td>
+    <td><span class="flap">&nbsp;</span></td><td class="rmc"></td></tr>`);
 }
 
-let queue = Promise.resolve();  // one PDF at a time, same as the server
+function marks(b, land) {
+  const m = b.r && b.r.match;
+  return CHECKS.map(([k, l], i) => {
+    const st = b.state === "queued" || b.state === "reading" ? "wait" : !m ? "none" : m[k] ? "pass" : "fail";
+    const say = { wait: "not checked yet", none: "not checked", pass: "passes", fail: "fails" }[st];
+    return `<td class="c"><span class="mk${land ? " land" : ""}" style="--i:${i}" data-m="${st}" role="img" aria-label="${l} check ${say}">${ICON[st] || ""}</span></td>`;
+  }).join("");
+}
+
+function paintRow(b, land) {
+  const bill = (b.r && b.r.bill) || {};
+  const fo = (b.r && b.r.freight_order) || {};
+  const cells = b.tr.cells;
+  cells[2].textContent = bill.vendor || "";
+  cells[3].textContent = cells[3].title = bill.bill_no || "";
+  cells[4].textContent = cells[4].title = bill.fo_no || fo.fo_no || "";
+  cells[2].title = bill.vendor || "";
+  cells[5].innerHTML = bill.grand_total != null ? money(bill.grand_total) : "";
+  b.tr.querySelectorAll("td.c").forEach(td => td.remove());
+  cells[5].insertAdjacentHTML("afterend", marks(b, land));
+  b.tr.classList.toggle("reading", b.state === "reading");
+  const shown = b.review || b.state;
+  flip($(".st", cells[9]), STATUS[shown], shown);
+}
+
 function add(file) {
-  if (!/\.pdf$/i.test(file.name)) { toast(`${file.name}: only PDF files are accepted.`, "error"); return; }
-  const card = document.createElement("section");
-  card.className = "band";
-  card.innerHTML = `<div class="head"><h2>${esc(file.name)}</h2><span class="meta">${Math.max(1, Math.round(file.size / 1024))} KB</span>
-    <span class="sp"></span><span class="state"><span class="meta">Waiting…</span></span>
-    <button class="pv" aria-pressed="false">Show invoice</button>
-    <button class="dl" hidden>Download JSON</button><button class="rm" aria-label="Remove">×</button></div>
-    <div class="split"><div class="pdf" hidden></div><div class="body"></div></div>`;
-  const url = URL.createObjectURL(file);  // the uploaded file itself, shown by the browser's PDF viewer
-  const pv = card.querySelector(".pv"), pane = card.querySelector(".pdf"), split = card.querySelector(".split");
-  pv.onclick = () => {
-    const on = pane.hidden;
-    if (on && !pane.firstChild) pane.innerHTML = `<iframe src="${url}#view=FitH" title="${esc(file.name)}"></iframe>`;
-    pane.hidden = !on; split.classList.toggle("side", on); pv.classList.toggle("on", on);
-    pv.setAttribute("aria-pressed", on); pv.textContent = on ? "Hide invoice" : "Show invoice";
-  };
-  card.querySelector(".rm").onclick = () => { URL.revokeObjectURL(url); card.remove(); };
-  document.getElementById("results").prepend(card);
-  queue = queue.then(async () => {
-    if (!card.isConnected) return;
-    card.querySelector(".state").innerHTML = `<span class="meta"><span class="busy"></span>Reading… about 20 s</span>`;
-    let r;
-    try {
-      const res = await fetch("/api/parse?name=" + encodeURIComponent(file.name), { method: "POST", body: file,
-        headers: { "Content-Type": "application/pdf" } });
-      r = await res.json().catch(() => ({ error: res.statusText }));
-    } catch (_) { r = { error: "Could not reach the server." }; }
-    r.file = r.file || file.name;
-    render(card, r);
-    toast(r.error ? `${file.name}: could not be read.` : r.problems.length ? `${file.name}: read, check the flagged items.` : `${file.name}: read, all checks pass.`,
-          r.error ? "error" : "info");
-  });
+  if (!/\.pdf$/i.test(file.name)) { say(`${file.name} is not a PDF, skipped.`); return; }
+  const b = { id: ++seq, file, url: URL.createObjectURL(file), state: "queued", r: null };
+  b.tr = document.createElement("tr");
+  b.tr.className = "row new";
+  b.tr.tabIndex = 0;
+  b.tr.setAttribute("aria-expanded", "false");
+  b.tr.innerHTML = `<td class="no">${String(b.id).padStart(2, "0")}</td><td class="file" title="${esc(file.name)}">${esc(file.name)}</td>
+    <td class="vendor hide-s"></td><td class="code hide-s"></td><td class="code hide-s"></td><td class="r amt hide-s"></td>
+    <td><span class="flap st"></span><span class="flap tick" hidden></span></td>
+    <td class="r rmc"><button class="x" type="button" aria-label="Remove ${esc(file.name)}">${ICON.fail}</button></td>`;
+  b.tr.addEventListener("animationend", () => b.tr.classList.remove("new"), { once: true });
+  b.tr.onclick = (e) => e.target.closest(".x") ? remove(b) : toggle(b);
+  b.tr.onkeydown = (e) => keys(e, b);
+  bills.push(b);
+  rowsEl.append(b.tr);
+  paintRow(b);
+  tally();
+  queue = queue.then(() => read(b));
 }
 
-const drop = document.querySelector(".drop"), input = document.querySelector("input");
-drop.onclick = () => input.click();
-drop.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } };
+async function read(b) {
+  if (b.gone) return;
+  b.state = "reading"; paintRow(b); tally();
+  const t0 = Date.now(), tick = $(".tick", b.tr), secs = () => flip(tick, Math.round((Date.now() - t0) / 1000) + " s");
+  tick.hidden = false; secs();
+  const clock = setInterval(secs, 1000);
+  let r;
+  try {
+    const res = await fetch("/api/parse?name=" + encodeURIComponent(b.file.name),
+                            { method: "POST", body: b.file, headers: { "Content-Type": "application/pdf" } });
+    r = await res.json().catch(() => ({ error: res.statusText || "The server did not answer with a result." }));
+  } catch (_) { r = { error: "Could not reach the server." }; }
+  clearInterval(clock);
+  secs();
+  if (b.gone) return;
+  r.file = r.file || b.file.name;
+  r.problems = r.problems || (r.error ? ["error"] : []);
+  b.r = r;
+  b.state = r.error ? "error" : r.problems.length ? "query" : "cleared";
+  paintRow(b, true); tally();
+  refresh(b);
+  say(`${b.file.name}: ${r.error ? "could not be read" : r.problems.length ? "query, " + r.problems.length + " to check" : "cleared"}.`);
+}
+
+// Patch only the field column of an open sheet, so the scan keeps its zoom and scroll; the verdict tile flips.
+function refresh(b) {
+  const left = b.sheet && $(".sheet-in > div", b.sheet);
+  if (!left) return;
+  const prev = $(".verdict .flap", left);
+  const text = prev.dataset.t || prev.textContent, s = prev.dataset.s;
+  left.innerHTML = body(b);
+  const f = $(".verdict .flap", left);
+  f.dataset.s = s; f.dataset.t = text; f.textContent = text;
+  flip(f, STATUS[b.review || b.state], b.review || b.state);
+}
+
+// Human gate: a person approves or rejects every read bill; nothing reaches the ERP without it.
+// shortcut: decisions live in this tab only until the database and the ERP queue exist.
+function decide(b, v) {
+  if (!b.r || b.r.error) return;
+  b.review = v; b.at = v ? new Date() : null;
+  paintRow(b); tally(); refresh(b);
+  say(`${b.file.name}: ${v || "decision undone"}.`);
+  const next = v && open === b && bills.find(x => READ.has(x.state) && !x.review && !x.r.error);
+  if (next) setTimeout(() => { if (open === b) { toggle(next); next.tr.focus(); } }, still.matches ? 0 : 450);
+}
+
+function retry(b) {
+  b.r = null; b.state = "queued"; b.review = null;
+  $(".tick", b.tr).hidden = true;
+  paintRow(b); tally(); refresh(b);
+  queue = queue.then(() => read(b));
+}
+
+function remove(b) {
+  b.gone = true;
+  if (b.sheet) close();
+  URL.revokeObjectURL(b.url);
+  b.tr.remove();
+  bills.splice(bills.indexOf(b), 1);
+  tally();
+}
+
+let open = null;
+// span only the columns on screen: a colspan over hidden columns makes the fixed table hand their width to them
+const span = () => [...document.querySelectorAll("thead th")].filter(th => getComputedStyle(th).display !== "none").length;
+matchMedia("(max-width:48rem)").onchange = () => { const td = open && open.sheet && open.sheet.cells[0]; if (td) td.colSpan = span(); };
+function close() {
+  if (!open) return;
+  const b = open, s = b.sheet;
+  open = null;
+  b.tr.classList.remove("open"); b.tr.setAttribute("aria-expanded", "false");
+  board.classList.remove("focus");
+  s.classList.remove("open");
+  b.sheet = null;
+  setTimeout(() => s.remove(), still.matches ? 0 : 250);
+}
+function toggle(b) {
+  if (open === b) { close(); return; }
+  close();
+  open = b;
+  b.sheet = document.createElement("tr");
+  b.sheet.className = "sheet";
+  b.sheet.id = "sheet-" + b.id;
+  b.sheet.innerHTML = `<td colspan="${span()}"><div class="fold"><div><div class="sheet-in"><div>${body(b)}</div>
+    <div class="plate"><iframe src="${b.url}#view=FitH&navpanes=0" title="Scan of ${esc(b.file.name)}"></iframe></div></div></div></div></td>`;
+  b.tr.after(b.sheet);
+  b.tr.setAttribute("aria-controls", b.sheet.id);
+  b.tr.classList.add("open"); b.tr.setAttribute("aria-expanded", "true");
+  board.classList.add("focus");
+  requestAnimationFrame(() => requestAnimationFrame(() => b.sheet && b.sheet.classList.add("open")));
+  b.sheet.onclick = (e) => {
+    if (e.target.closest(".dl")) download(b);
+    if (e.target.closest(".rm")) remove(b);
+    if (e.target.closest(".retry")) retry(b);
+    if (e.target.closest(".ok")) decide(b, "approved");
+    if (e.target.closest(".no")) decide(b, "rejected");
+    if (e.target.closest(".undo")) decide(b, null);
+  };
+}
+
+function keys(e, b) {
+  const rows = bills.map(x => x.tr);
+  const i = rows.indexOf(b.tr);
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(b); }
+  else if (e.key === "Escape") close();
+  else if (e.key === "ArrowDown" && rows[i + 1]) { e.preventDefault(); rows[i + 1].focus(); }
+  else if (e.key === "ArrowUp" && rows[i - 1]) { e.preventDefault(); rows[i - 1].focus(); }
+  else if (e.key === "Delete") remove(b);
+  else if (e.key === "a" || e.key === "A") decide(b, "approved");
+  else if (e.key === "r" || e.key === "R") decide(b, "rejected");
+}
+
+function body(b) {
+  const r = b.r;
+  const shown = b.review || b.state;
+  if (!r) return `<div class="verdict"><span class="flap" data-s="${b.state}">${STATUS[b.state]}</span>
+    <div><p>${b.state === "reading" ? "Reading this bill now. Fields appear here when it is done." : "Waiting for the bills ahead of it."}</p></div></div>`;
+  const bill = r.bill, fo = r.freight_order, m = r.match, p = r.problems;
+  const failed = new Set(m ? CHECKS.map(c => c[0]).filter(k => !m[k]).flatMap(k => FLAGS[k] || []) : []);
+  const words = p.map(x => PROBLEM[x] || x.replace(/^missing /, "Not read: ").replace(/_/g, " "));
+  let h = `<div class="verdict"><span class="flap" data-s="${shown}">${STATUS[shown]}</span>
+    <div>${r.error ? `<p>${esc(r.error)}</p>` : p.length ? `<ul>${words.map(w => `<li>${esc(w)}</li>`).join("")}</ul>`
+      : `<p>All required fields were read and the bill agrees with the freight order.</p>`}</div>
+    <div class="acts"><a class="btn" href="${b.url}" target="_blank" rel="noopener">Open scan</a>${r.error ? '<button class="btn retry" type="button">Read again</button>' : '<button class="btn dl" type="button">Download JSON</button>'}<button class="btn rm" type="button">Remove</button></div></div>`;
+  if (!r.error) h += gatebar(b, p);
+  const nfail = m ? CHECKS.filter(([k]) => !m[k]).length : 0, nmiss = missingSet(bill || {}).size;
+  if (m) h += `<h3>Checks${sec(!nfail, nfail ? `${nfail} of 3 failed` : "all 3 pass")}</h3>${checks(bill, fo, m)}`;
+  if (bill) h += `<h3>Bill${sec(!nmiss, nmiss ? `${nmiss} field${nmiss > 1 ? "s" : ""} not read` : "all required fields read")}</h3>${block(bill, ["items", "missing"], failed, missingSet(bill))}
+    <h3>Bill rows${sec(bill.items.length > 0, `${bill.items.length} row${bill.items.length === 1 ? "" : "s"}`)}</h3>${rows(bill.items)}`;
+  if (!r.error) h += fo ? `<h3>Freight order${sec(!!fo.fo_no, fo.fo_no ? "read" : "FO number not read")}</h3>${block(fo, ["items"], failed, new Set())}
+    <h3>Freight order rows${sec(fo.items.length > 0, `${fo.items.length} row${fo.items.length === 1 ? "" : "s"}`)}</h3>${rows(fo.items)}`
+    : `<h3>Freight order${sec(false, "no freight order page found")}</h3>`;
+  return h;
+}
+
+const sec = (ok, text) => `<span class="sec" data-m="${ok ? "pass" : "fail"}">${esc(text)}</span>`;
+const hhmm = (d) => d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+
+function gatebar(b, p) {
+  if (b.review) return `<div class="gatebar"><span class="flap" data-s="${b.review}">${STATUS[b.review]}</span>
+    <p>${b.review === "approved" ? `Approved at ${hhmm(b.at)}. Ready for ERP entry.` : `Rejected at ${hhmm(b.at)}. It will not be entered in the ERP.`}</p><button class="btn undo" type="button">Undo</button></div>`;
+  return `<div class="gatebar"><button class="btn ok" type="button">${p.length ? "Approve anyway" : "Approve"}</button>
+    <button class="btn no" type="button">Reject</button><p>Shortcuts on a selected row: <kbd>A</kbd> approve, <kbd>R</kbd> reject.</p></div>`;
+}
+
+const missingSet = (bill) => new Set((bill.missing || "").split(/,\s*/).filter(Boolean));
+
+function checks(bill, fo, m) {
+  const items = bill.items || [];
+  const base = bill.sub_total || items.reduce((s, i) => s + (i.amount || 0), 0);
+  const row = (k, name, onBill, onFo) => `<tr class="${m[k] ? "" : "fail"}"><td>${name}</td><td>${onBill}</td><td>${onFo}</td>
+    <td class="res"><span class="mk" data-m="${m[k] ? "pass" : "fail"}" role="img" aria-label="${m[k] ? "passes" : "fails"}">${ICON[m[k] ? "pass" : "fail"]}</span></td></tr>`;
+  const nr = '<span class="nil">not read</span>';
+  return `<div class="grid checks"><table><tr><th>Check</th><th>On the bill</th><th>On the freight order</th><th><span class="sr">Result</span></th></tr>
+    ${row("fo_no_match", "FO number", `<span class="code">${fmt(bill.fo_no, "", nr)}</span>`, `<span class="code">${fmt(fo.fo_no, "", nr)}</span>`)}
+    ${row("rate_match", "Rate", "Freight " + fmt(m.bill_freight, "bill_freight", nr), m.fo_rates.length ? (m.fo_rates.length > 1 ? "Rates " : "Rate ") + m.fo_rates.map(v => money(v)).join(" + ") : nr)}
+    ${row("totals_add_up", "Totals", `Rows ${fmt(base, "amount", nr)} + charges ${fmt(bill.other_charges || 0, "other_charges")}`, `Grand total on the bill ${fmt(bill.grand_total, "grand_total", nr)}`)}
+  </table></div>`;
+}
+
+function block(obj, skip, failed, missing) {
+  return `<div class="block">${Object.entries(obj).filter(([k]) => !skip.includes(k)).map(([k, v]) => {
+    const bad = failed.has(k) || missing.has(k);
+    return `<div class="${bad ? "bad" : ""}"><span>${esc(label(k))}${failed.has(k) ? ", check failed" : ""}</span><b class="${CODES.has(k) && v ? "code" : ""}">${fmt(v, k, '<span class="nil">not read</span>')}</b></div>`;
+  }).join("")}</div>`;
+}
+
+function rows(items) {
+  if (!items || !items.length) return `<div class="info">No table rows were read.</div>`;
+  const cols = [...new Set(items.flatMap(Object.keys))].filter(c => items.some(it => it[c] !== null && it[c] !== undefined && it[c] !== ""));
+  return `<div class="grid"><table><tr>${cols.map(c => `<th>${esc(label(c))}</th>`).join("")}</tr>${
+    items.map(it => `<tr>${cols.map(c => `<td class="${typeof it[c] === "number" ? "n" : CODES.has(c) || /date|valid/.test(c) ? "code" : ""}">${fmt(it[c], c)}</td>`).join("")}</tr>`).join("")}</table></div>`;
+}
+
+function download(b) {
+  const { problems, ...clean } = b.r;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(clean, null, 2)], { type: "application/json" }));
+  a.download = b.file.name.replace(/\.pdf$/i, "") + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 0);
+}
+
+function say(msg) { $("#say").textContent = msg; }
+
+const gate = $(".gate"), input = $("input[type=file]"), gateT = $("#gate-t");
+let depth = 0;
+gate.onclick = () => input.click();
+gate.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } };
 input.onchange = () => { [...input.files].forEach(add); input.value = ""; };
-drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
-drop.ondragleave = () => drop.classList.remove("over");
-drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); [...e.dataTransfer.files].forEach(add); };
+// counter, so moving over the gate's children does not flicker the drop state
+gate.ondragenter = e => { e.preventDefault(); if (depth++ === 0) { gate.classList.add("over"); const n = e.dataTransfer.items.length;
+  gateT.textContent = `Release to queue ${n} file${n === 1 ? "" : "s"}`; } };
+gate.ondragover = e => e.preventDefault();
+gate.ondragleave = () => { if (--depth === 0) { gate.classList.remove("over"); gateT.textContent = "Drop transporter bills here"; } };
+gate.ondrop = e => { e.preventDefault(); depth = 0; gate.classList.remove("over"); gateT.textContent = "Drop transporter bills here";
+  [...e.dataTransfer.files].forEach(add); };
+// a file dropped outside the gate would otherwise open in the tab and lose the board
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => { e.preventDefault(); if (!gate.contains(e.target)) [...e.dataTransfer.files].forEach(add); });
+addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+const themeBtn = $("#theme"), root = document.documentElement;
+const paintTheme = () => { const light = root.dataset.theme === "light";
+  themeBtn.setAttribute("aria-checked", light); themeBtn.title = light ? "Switch to dark theme" : "Switch to light theme"; };
+// the new theme spreads out from the switch as a circle; instant under reduced motion or without view transitions
+function setTheme(t) {
+  const apply = () => { root.dataset.theme = t; paintTheme(); };
+  if (!document.startViewTransition || still.matches) return apply();
+  const box = themeBtn.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
+  const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.startViewTransition(apply).ready.then(() => root.animate(
+    { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+    { duration: 460, easing: "cubic-bezier(.16,1,.3,1)", pseudoElement: "::view-transition-new(root)" }));
+}
+themeBtn.onclick = () => { const t = root.dataset.theme === "light" ? "dark" : "light"; localStorage.setItem("theme", t); setTheme(t); };
+matchMedia("(prefers-color-scheme: light)").onchange = (e) => { if (!localStorage.getItem("theme")) setTheme(e.matches ? "light" : "dark"); };
+paintTheme();
+tally();
 </script>
 </body>
 </html>

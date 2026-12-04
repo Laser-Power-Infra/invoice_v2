@@ -1,0 +1,707 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T17:37:00Z",
+  "title": "Design System: Freight bill desk",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Board Black",
+        "canonical": "#121417",
+        "tonalRamp": [
+          "#090b0e",
+          "#222427",
+          "#404246",
+          "#616367",
+          "#84868a",
+          "#a8abaf",
+          "#cbced2",
+          "#eceff3"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#16191d",
+        "tonalRamp": [
+          "#090b0f",
+          "#212428",
+          "#3f4347",
+          "#606469",
+          "#83868c",
+          "#a7abb1",
+          "#caced4",
+          "#eaeff5"
+        ]
+      },
+      "tile": {
+        "role": "neutral",
+        "displayName": "Flap Tile",
+        "canonical": "#1d2126",
+        "tonalRamp": [
+          "#080b10",
+          "#202429",
+          "#3e4348",
+          "#5f646a",
+          "#82878d",
+          "#a6abb2",
+          "#c9ced5",
+          "#e9eff6"
+        ]
+      },
+      "tile-hi": {
+        "role": "neutral",
+        "displayName": "Lifted Tile",
+        "canonical": "#252a30",
+        "tonalRamp": [
+          "#070c11",
+          "#20242a",
+          "#3e4349",
+          "#5e646b",
+          "#81878e",
+          "#a5abb3",
+          "#c8ced6",
+          "#e8eff7"
+        ]
+      },
+      "plate": {
+        "role": "neutral",
+        "displayName": "Plate Black",
+        "canonical": "#0c0e10",
+        "tonalRamp": [
+          "#090b0d",
+          "#222427",
+          "#404345",
+          "#616366",
+          "#848689",
+          "#a8abae",
+          "#cbced1",
+          "#eceff2"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Flap Ink",
+        "canonical": "#efece4",
+        "tonalRamp": [
+          "#0d0b06",
+          "#26241e",
+          "#45423c",
+          "#66635c",
+          "#89867f",
+          "#adaba3",
+          "#d0cec6",
+          "#f1eee6"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#a7adb3",
+        "tonalRamp": [
+          "#080c10",
+          "#202529",
+          "#3e4348",
+          "#5e6469",
+          "#81878d",
+          "#a6acb2",
+          "#c8cfd5",
+          "#e9eff6"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Dim Ink",
+        "canonical": "#8f969d",
+        "tonalRamp": [
+          "#070c10",
+          "#1f252a",
+          "#3d4349",
+          "#5e646b",
+          "#80878e",
+          "#a5acb3",
+          "#c7cfd6",
+          "#e8eff7"
+        ]
+      },
+      "amber": {
+        "role": "primary",
+        "displayName": "Departure Amber",
+        "canonical": "#f2b632",
+        "tonalRamp": [
+          "#120a00",
+          "#302101",
+          "#553e0a",
+          "#805c06",
+          "#aa7e1b",
+          "#d7a129",
+          "#fbc455",
+          "#ffeccb"
+        ]
+      },
+      "green": {
+        "role": "secondary",
+        "displayName": "Cleared Green",
+        "canonical": "#3fb37f",
+        "tonalRamp": [
+          "#000f07",
+          "#022c1a",
+          "#0d4f34",
+          "#08764d",
+          "#219e6b",
+          "#52c48f",
+          "#78e8b1",
+          "#c5fede"
+        ]
+      },
+      "red": {
+        "role": "secondary",
+        "displayName": "Query Red",
+        "canonical": "#ee6b56",
+        "tonalRamp": [
+          "#1d0100",
+          "#490400",
+          "#7c1306",
+          "#ae2f1e",
+          "#d85743",
+          "#fc826d",
+          "#fdbbaf",
+          "#ffe9e5"
+        ]
+      },
+      "ground-light": {
+        "role": "neutral",
+        "displayName": "Board Black (light sheet)",
+        "canonical": "#e9ecef",
+        "tonalRamp": [
+          "#090b0d",
+          "#222426",
+          "#404345",
+          "#616366",
+          "#848689",
+          "#a8abae",
+          "#cbced1",
+          "#eceff2"
+        ]
+      },
+      "panel-light": {
+        "role": "neutral",
+        "displayName": "Panel (light sheet)",
+        "canonical": "#f7f8f9",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#232425",
+          "#424243",
+          "#626364",
+          "#858687",
+          "#aaabac",
+          "#cdcecf",
+          "#edeeef"
+        ]
+      },
+      "tile-light": {
+        "role": "neutral",
+        "displayName": "Flap Tile (light sheet)",
+        "canonical": "#e1e5e9",
+        "tonalRamp": [
+          "#090b0e",
+          "#212427",
+          "#404346",
+          "#606467",
+          "#83878a",
+          "#a7abaf",
+          "#caced2",
+          "#ebeff3"
+        ]
+      },
+      "ink-light": {
+        "role": "neutral",
+        "displayName": "Flap Ink (light sheet)",
+        "canonical": "#15181b",
+        "tonalRamp": [
+          "#090b0e",
+          "#212428",
+          "#3f4346",
+          "#606467",
+          "#83878b",
+          "#a7abaf",
+          "#caced2",
+          "#ebeff3"
+        ]
+      },
+      "ink-2-light": {
+        "role": "neutral",
+        "displayName": "Muted Ink (light sheet)",
+        "canonical": "#454d55",
+        "tonalRamp": [
+          "#060c12",
+          "#1e252c",
+          "#3c434b",
+          "#5c646d",
+          "#7e8790",
+          "#a3acb5",
+          "#c5cfd9",
+          "#e6f0fa"
+        ]
+      },
+      "ink-3-light": {
+        "role": "neutral",
+        "displayName": "Dim Ink (light sheet)",
+        "canonical": "#586069",
+        "tonalRamp": [
+          "#060c12",
+          "#1e252c",
+          "#3c434c",
+          "#5c646d",
+          "#7f8791",
+          "#a3acb6",
+          "#c6cfd9",
+          "#e6f0fa"
+        ]
+      },
+      "amber-light": {
+        "role": "primary",
+        "displayName": "Departure Amber (light sheet)",
+        "canonical": "#8a5d00",
+        "tonalRamp": [
+          "#120900",
+          "#322003",
+          "#5a3c04",
+          "#835a0f",
+          "#ab7c31",
+          "#d2a158",
+          "#f6c47b",
+          "#feecd2"
+        ]
+      },
+      "green-light": {
+        "role": "secondary",
+        "displayName": "Cleared Green (light sheet)",
+        "canonical": "#17703f",
+        "tonalRamp": [
+          "#001004",
+          "#032c15",
+          "#025029",
+          "#1f7544",
+          "#489a66",
+          "#6ec08a",
+          "#91e4ac",
+          "#c9fed8"
+        ]
+      },
+      "red-light": {
+        "role": "secondary",
+        "displayName": "Query Red (light sheet)",
+        "canonical": "#b8341f",
+        "tonalRamp": [
+          "#1e0100",
+          "#480701",
+          "#7a1909",
+          "#b02c17",
+          "#da543e",
+          "#fe8069",
+          "#febbad",
+          "#fee9e5"
+        ]
+      },
+      "tile-hi-light": {
+        "role": "neutral",
+        "displayName": "Lifted Tile (light sheet)",
+        "canonical": "#d6dbe0",
+        "tonalRamp": [
+          "#080c0f",
+          "#212428",
+          "#3f4347",
+          "#5f6468",
+          "#82878b",
+          "#a7abb0",
+          "#c9ced3",
+          "#eaeff4"
+        ]
+      },
+      "plate-light": {
+        "role": "neutral",
+        "displayName": "Plate Black (light sheet)",
+        "canonical": "#dde1e5",
+        "tonalRamp": [
+          "#090b0e",
+          "#212427",
+          "#404346",
+          "#606467",
+          "#83878a",
+          "#a7abaf",
+          "#caced2",
+          "#ebeff3"
+        ]
+      },
+      "split": {
+        "role": "neutral",
+        "displayName": "Split Line",
+        "canonical": "#0d0f11",
+        "tonalRamp": [
+          "#090b0d",
+          "#222426",
+          "#404345",
+          "#616366",
+          "#848689",
+          "#a8abae",
+          "#cbced1",
+          "#eceff2"
+        ]
+      },
+      "over": {
+        "role": "neutral",
+        "displayName": "Gate Glow",
+        "canonical": "#1b1a15",
+        "tonalRamp": [
+          "#0c0b07",
+          "#25241f",
+          "#44423d",
+          "#65635d",
+          "#878680",
+          "#acaba4",
+          "#cfcec7",
+          "#f0efe7"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover",
+        "canonical": "#2d333a",
+        "tonalRamp": [
+          "#070c11",
+          "#1f252b",
+          "#3d434a",
+          "#5d646c",
+          "#80878f",
+          "#a4acb4",
+          "#c7cfd8",
+          "#e8eff9"
+        ]
+      },
+      "split-light": {
+        "role": "neutral",
+        "displayName": "Split Line (light sheet)",
+        "canonical": "#b9c0c7",
+        "tonalRamp": [
+          "#070c10",
+          "#1f252a",
+          "#3d4349",
+          "#5e646a",
+          "#80878e",
+          "#a5acb3",
+          "#c8cfd6",
+          "#e8eff7"
+        ]
+      },
+      "over-light": {
+        "role": "neutral",
+        "displayName": "Gate Glow (light sheet)",
+        "canonical": "#fbf3dc",
+        "tonalRamp": [
+          "#100a00",
+          "#2a2312",
+          "#49422f",
+          "#6a634f",
+          "#8d8671",
+          "#b2ab95",
+          "#d5cdb7",
+          "#f6eed7"
+        ]
+      },
+      "hover-light": {
+        "role": "neutral",
+        "displayName": "Hover (light sheet)",
+        "canonical": "#cdd3d9",
+        "tonalRamp": [
+          "#080c0f",
+          "#202529",
+          "#3e4348",
+          "#5f6469",
+          "#81878c",
+          "#a6acb1",
+          "#c8ced4",
+          "#e9eff5"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline"
+      },
+      "line-light": {
+        "role": "neutral",
+        "displayName": "Hairline (light sheet)"
+      },
+      "line-2": {
+        "role": "neutral",
+        "displayName": "Rule"
+      },
+      "line-2-light": {
+        "role": "neutral",
+        "displayName": "Rule (light sheet)"
+      },
+      "shade": {
+        "role": "neutral",
+        "displayName": "Shade"
+      },
+      "shade-light": {
+        "role": "neutral",
+        "displayName": "Shade (light sheet)"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The wordmark in the header strip. Board face set with font-stretch: semi-condensed, as are all board-face roles."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Numerals in the header tally tiles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "text-transform: uppercase. Section heads inside the sheet, followed by a green or red sentence-case status phrase."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Row cells, reasons and field values (values at weight 600). Tabular numerals."
+      },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "Gate helper line and gatebar copy."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "All button labels, sentence case."
+      },
+      "label-flap": {
+        "displayName": "Label, flap",
+        "purpose": "text-transform: uppercase. Status words on split-flap tiles; verdict tile grows to 0.95rem."
+      },
+      "label-column": {
+        "displayName": "Label, column",
+        "purpose": "text-transform: uppercase. Board column heads and tally captions; grid heads use 0.7rem at 0.08em."
+      },
+      "label-field": {
+        "displayName": "Label, field",
+        "purpose": "Sentence-case label above each value in a field block."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Bill, FO, CN and lorry numbers, GSTIN, PAN and dates in the board face, case as read, inheriting size."
+      }
+    },
+    "shadows": [
+      {
+        "name": "row-lift",
+        "value": "0 6px 14px -8px var(--shade)",
+        "purpose": "The open board row lifts toward its sheet. The only elevation on the board."
+      },
+      {
+        "name": "rejected-ring",
+        "value": "inset 0 0 0 1px var(--red)",
+        "purpose": "1px red outline on a REJECTED tile; a stroke, not elevation."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(.16,1,.3,1)",
+        "purpose": "Exponential ease-out for every transition and the flap's falling-in half."
+      },
+      {
+        "name": "ease-in-flap",
+        "value": "cubic-bezier(.55,0,1,.45)",
+        "purpose": "The outgoing top half of a flap falling away."
+      },
+      {
+        "name": "flap-out",
+        "value": "110ms",
+        "purpose": "Old word's top half rotates 0 to -90deg (perspective 240px)."
+      },
+      {
+        "name": "flap-in",
+        "value": "140ms, delay 110ms",
+        "purpose": "New word's bottom half rotates 90deg to 0."
+      },
+      {
+        "name": "row-arrive",
+        "value": "240ms",
+        "purpose": "A new row unclips downward from translateY(-.35rem)."
+      },
+      {
+        "name": "mark-land",
+        "value": "200ms, 70ms stagger",
+        "purpose": "Check marks scale in from .55 when a read lands."
+      },
+      {
+        "name": "sheet-fold",
+        "value": "250ms",
+        "purpose": "Inline sheet unfolds via grid-template-rows 0fr to 1fr."
+      },
+      {
+        "name": "state-transition",
+        "value": "150-200ms",
+        "purpose": "Hover, border, background and dim transitions."
+      },
+      {
+        "name": "press",
+        "value": "100ms, scale(.97)",
+        "purpose": "Button press."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "prefers-reduced-motion collapses all animation and transition; flaps swap instantly."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "min-width: 70.01rem"
+      },
+      {
+        "name": "stacked",
+        "value": "max-width: 70rem"
+      },
+      {
+        "name": "narrow",
+        "value": "max-width: 48rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Split-flap Tile",
+      "kind": "custom",
+      "refersTo": "flap",
+      "description": "Every status and count; flips on each state change. Shown in each state.",
+      "html": "<span class=\"ds-flap\">Queued</span><span class=\"ds-flap\" data-s=\"reading\">Reading</span><span class=\"ds-flap\" data-s=\"cleared\">Cleared</span><span class=\"ds-flap\" data-s=\"query\">Query</span><span class=\"ds-flap\" data-s=\"approved\">Approved</span><span class=\"ds-flap\" data-s=\"rejected\">Rejected</span>",
+      "css": ".ds-flap { position:relative; display:inline-grid; place-items:center; min-width:5.6rem; padding:.28rem .55rem; border-radius:3px; background:linear-gradient(var(--tile,#1d2126) 0 calc(50% - .5px), var(--split,#0d0f11) calc(50% - .5px) calc(50% + .5px), var(--tile,#1d2126) calc(50% + .5px)); font:600 .8125rem/1.2 var(--board, \"Bahnschrift SemiCondensed\",\"Bahnschrift\",\"DIN Alternate\",\"Roboto Condensed\",\"Arial Narrow\",sans-serif); font-stretch:semi-condensed; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-2,#a7adb3); white-space:nowrap; margin:.25rem; } .ds-flap[data-s=reading] { color:var(--amber,#f2b632); } .ds-flap[data-s=cleared] { color:var(--green,#3fb37f); } .ds-flap[data-s=query], .ds-flap[data-s=rejected] { color:var(--red,#ee6b56); } .ds-flap[data-s=approved] { color:var(--panel,#16191d); background:var(--green,#3fb37f); } .ds-flap[data-s=rejected] { box-shadow:inset 0 0 0 1px var(--red,#ee6b56); }"
+    },
+    {
+      "name": "Tally Tile",
+      "kind": "custom",
+      "refersTo": "flap-tally",
+      "description": "Header counter: uppercase caption over a headline-size flap numeral.",
+      "html": "<div class=\"ds-tally\"><span class=\"ds-cap\">In queue</span><span class=\"ds-num\">2</span></div>",
+      "css": ".ds-tally { display:inline-grid; justify-items:end; gap:.2rem; } .ds-cap { font-family:var(--board, \"Bahnschrift SemiCondensed\",\"Bahnschrift\",\"DIN Alternate\",\"Roboto Condensed\",\"Arial Narrow\",sans-serif); font-size:.72rem; font-stretch:semi-condensed; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-2,#a7adb3); } .ds-num { display:inline-grid; place-items:center; min-width:3.4rem; padding:.35rem .6rem; border-radius:3px; background:linear-gradient(var(--tile,#1d2126) 0 calc(50% - .5px), var(--split,#0d0f11) calc(50% - .5px) calc(50% + .5px), var(--tile,#1d2126) calc(50% + .5px)); font:600 1.625rem/1.1 var(--board, \"Bahnschrift SemiCondensed\",\"Bahnschrift\",\"DIN Alternate\",\"Roboto Condensed\",\"Arial Narrow\",sans-serif); font-stretch:semi-condensed; letter-spacing:.08em; color:var(--amber,#f2b632); font-variant-numeric:tabular-nums; }"
+    },
+    {
+      "name": "Check Marks",
+      "kind": "custom",
+      "refersTo": "check-mark-pass",
+      "description": "Pass, fail and not-yet-checked marks in their fixed cells.",
+      "html": "<span class=\"ds-mk\" data-m=\"pass\" role=\"img\" aria-label=\"passes\"><svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3.5 8.5l3 3 6-7\"/></svg></span><span class=\"ds-mk\" data-m=\"fail\" role=\"img\" aria-label=\"fails\"><svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4.5 4.5l7 7M11.5 4.5l-7 7\"/></svg></span><span class=\"ds-mk\" data-m=\"wait\" role=\"img\" aria-label=\"not checked yet\"></span>",
+      "css": ".ds-mk { display:inline-grid; place-items:center; width:1.35rem; height:1.35rem; margin:.25rem; border-radius:3px; border:1px solid var(--line-2,rgba(239,236,228,.16)); vertical-align:middle; } .ds-mk[data-m=pass] { background:var(--green,#3fb37f); border-color:var(--green,#3fb37f); color:var(--panel,#16191d); } .ds-mk[data-m=fail] { background:var(--red,#ee6b56); border-color:var(--red,#ee6b56); color:var(--panel,#16191d); } .ds-mk[data-m=wait] { border-style:dashed; border-color:var(--line,rgba(239,236,228,.09)); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Default button: Open scan, Download JSON, Remove, Undo, theme toggle.",
+      "html": "<button class=\"ds-btn\" type=\"button\">Download JSON</button>",
+      "css": ".ds-btn { display:inline-block; color:var(--ink,#efece4); padding:.42rem .85rem; border:1px solid var(--line-2,rgba(239,236,228,.16)); border-radius:4px; background:var(--tile-hi,#252a30); cursor:pointer; font:600 .85rem/1.5 var(--sans, \"Segoe UI Variable Text\",\"Segoe UI\",system-ui,-apple-system,sans-serif); transition:background-color .15s cubic-bezier(.16,1,.3,1), transform .1s cubic-bezier(.16,1,.3,1); } .ds-btn:hover { background:var(--hover,#2d333a); } .ds-btn:active { transform:scale(.97); } .ds-btn:focus-visible { outline:2px solid var(--amber,#f2b632); outline-offset:2px; }"
+    },
+    {
+      "name": "Approve and Reject",
+      "kind": "button",
+      "refersTo": "button-approve",
+      "description": "The human approval gate's two decisions.",
+      "html": "<button class=\"ds-btn ds-ok\" type=\"button\">Approve</button> <button class=\"ds-btn ds-no\" type=\"button\">Reject</button>",
+      "css": ".ds-btn { display:inline-block; color:var(--ink,#efece4); padding:.42rem .85rem; border:1px solid var(--line-2,rgba(239,236,228,.16)); border-radius:4px; background:var(--tile-hi,#252a30); cursor:pointer; font:600 .85rem/1.5 var(--sans, \"Segoe UI Variable Text\",\"Segoe UI\",system-ui,-apple-system,sans-serif); transition:background-color .15s cubic-bezier(.16,1,.3,1), transform .1s cubic-bezier(.16,1,.3,1); } .ds-btn:hover { background:var(--hover,#2d333a); } .ds-btn:active { transform:scale(.97); } .ds-btn:focus-visible { outline:2px solid var(--amber,#f2b632); outline-offset:2px; } .ds-ok { background:var(--green,#3fb37f); border-color:var(--green,#3fb37f); color:var(--panel,#16191d); } .ds-ok:hover { filter:brightness(1.08); background:var(--green,#3fb37f); } .ds-no { color:var(--red,#ee6b56); border-color:var(--red,#ee6b56); background:transparent; }"
+    },
+    {
+      "name": "Drop Gate",
+      "kind": "input",
+      "refersTo": "gate",
+      "description": "Full-width drop band with the one amber Choose files button.",
+      "html": "<div class=\"ds-gate\" tabindex=\"0\" role=\"button\" aria-label=\"Add bill PDFs\"><div><b>Drop transporter bills here</b><p>Each PDF with its freight order page.</p></div><button class=\"ds-pick\" type=\"button\" tabindex=\"-1\">Choose files</button></div>",
+      "css": ".ds-gate { display:flex; align-items:center; gap:1rem; padding:1rem 1.25rem; min-height:4.75rem; cursor:pointer; border:1px dashed var(--line-2,rgba(239,236,228,.16)); border-radius:6px; background:var(--panel,#16191d); color:var(--ink,#efece4); font:400 .9375rem/1.5 var(--sans, \"Segoe UI Variable Text\",\"Segoe UI\",system-ui,-apple-system,sans-serif); transition:border-color .2s cubic-bezier(.16,1,.3,1), background-color .2s cubic-bezier(.16,1,.3,1); } .ds-gate:hover { border-color:rgba(242,182,50,.45); } .ds-gate:focus-visible { outline:2px solid var(--amber,#f2b632); outline-offset:2px; } .ds-gate b { display:block; font-weight:600; } .ds-gate p { margin:0; color:var(--ink-2,#a7adb3); font-size:.85rem; } .ds-pick { margin-left:auto; flex:none; padding:.5rem 1rem; border:0; border-radius:4px; background:#f2b632; color:#121417; font-weight:650; cursor:pointer; } .ds-pick:active { transform:scale(.97); }"
+    },
+    {
+      "name": "Board Row",
+      "kind": "custom",
+      "refersTo": "board-row",
+      "description": "One departure row per bill: number, file, code, amount, check marks, status tile.",
+      "html": "<table class=\"ds-board\"><tr class=\"ds-row\" tabindex=\"0\"><td class=\"ds-rowno\">02</td><td class=\"ds-file\">sample-mismatch.pdf</td><td class=\"ds-code\">FO26N-00147</td><td class=\"ds-amt\">52,000.00</td><td><span class=\"ds-mk\" data-m=\"fail\"><svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4.5 4.5l7 7M11.5 4.5l-7 7\"/></svg></span></td><td><span class=\"ds-mk\" data-m=\"pass\"><svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3.5 8.5l3 3 6-7\"/></svg></span></td><td><span class=\"ds-flap\" data-s=\"query\">Query</span></td></tr></table>",
+      "css": ".ds-board { border-collapse:collapse; background:var(--panel,#16191d); color:var(--ink,#efece4); font:400 .9375rem/1.5 var(--sans, \"Segoe UI Variable Text\",\"Segoe UI\",system-ui,-apple-system,sans-serif); font-variant-numeric:tabular-nums; } .ds-row > td { padding:.55rem .75rem; border-bottom:1px solid var(--line,rgba(239,236,228,.09)); white-space:nowrap; vertical-align:middle; } .ds-row { cursor:pointer; } .ds-row:hover > td { background:rgba(239,236,228,.025); } .ds-row:focus-visible { outline:2px solid var(--amber,#f2b632); outline-offset:2px; } .ds-rowno { color:var(--ink-3,#8f969d); font-family:var(--board, \"Bahnschrift SemiCondensed\",\"Bahnschrift\",\"DIN Alternate\",\"Roboto Condensed\",\"Arial Narrow\",sans-serif); } .ds-file { font-weight:600; } .ds-code { font-family:var(--board, \"Bahnschrift SemiCondensed\",\"Bahnschrift\",\"DIN Alternate\",\"Roboto Condensed\",\"Arial Narrow\",sans-serif); font-stretch:semi-condensed; letter-spacing:.03em; } .ds-amt { text-align:right; font-weight:600; } .ds-mk { display:inline-grid; place-items:center; width:1.35rem; height:1.35rem; border-radius:3px; } .ds-mk[data-m=pass] { background:var(--green,#3fb37f); color:var(--panel,#16191d); } .ds-mk[data-m=fail] { background:var(--red,#ee6b56); color:var(--panel,#16191d); } .ds-flap { position:relative; display:inline-grid; place-items:center; min-width:5.6rem; padding:.28rem .55rem; border-radius:3px; background:linear-gradient(var(--tile,#1d2126) 0 calc(50% - .5px), var(--split,#0d0f11) calc(50% - .5px) calc(50% + .5px), var(--tile,#1d2126) calc(50% + .5px)); font:600 .8125rem/1.2 var(--board, \"Bahnschrift SemiCondensed\",\"Bahnschrift\",\"DIN Alternate\",\"Roboto Condensed\",\"Arial Narrow\",sans-serif); font-stretch:semi-condensed; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-2,#a7adb3); white-space:nowrap; margin:.25rem; } .ds-flap[data-s=reading] { color:var(--amber,#f2b632); } .ds-flap[data-s=cleared] { color:var(--green,#3fb37f); } .ds-flap[data-s=query], .ds-flap[data-s=rejected] { color:var(--red,#ee6b56); } .ds-flap[data-s=approved] { color:var(--panel,#16191d); background:var(--green,#3fb37f); } .ds-flap[data-s=rejected] { box-shadow:inset 0 0 0 1px var(--red,#ee6b56); }"
+    },
+    {
+      "name": "Field Block",
+      "kind": "card",
+      "refersTo": "field-cell",
+      "description": "Ruled cells of read fields; a failed or unread field tints red.",
+      "html": "<div class=\"ds-block\"><div><span>Bill no.</span><b class=\"ds-code\">SGR/26-27/0431</b></div><div class=\"ds-bad\"><span>FO no., check failed</span><b class=\"ds-code\">FO26N-00147</b></div><div><span>Other charges</span><b><i class=\"ds-nil\">not read</i></b></div></div>",
+      "css": ".ds-block { display:grid; grid-template-columns:repeat(auto-fill,minmax(11.5rem,1fr)); border:1px solid var(--line,rgba(239,236,228,.09)); border-radius:4px; background:var(--panel,#16191d); color:var(--ink,#efece4); overflow:hidden; font:400 .9375rem/1.5 var(--sans, \"Segoe UI Variable Text\",\"Segoe UI\",system-ui,-apple-system,sans-serif); } .ds-block div { padding:.5rem .7rem; border-right:1px solid var(--line,rgba(239,236,228,.09)); border-bottom:1px solid var(--line,rgba(239,236,228,.09)); margin:0 -1px -1px 0; } .ds-block span { display:block; font-size:.72rem; color:var(--ink-3,#8f969d); } .ds-block b { font-weight:600; } .ds-bad { background:rgba(238,107,86,.08); } .ds-bad span, .ds-nil { color:var(--red,#ee6b56); } .ds-nil { font-weight:500; } .ds-code { font-family:var(--board, \"Bahnschrift SemiCondensed\",\"Bahnschrift\",\"DIN Alternate\",\"Roboto Condensed\",\"Arial Narrow\",sans-serif); letter-spacing:.03em; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Dispatch Board",
+    "overview": "The desk is a split-flap departure board in a transport yard. Every uploaded bill is a departure row. Its status tile flaps from QUEUED to READING, then to CLEARED, QUERY or ERROR, and finally to APPROVED or REJECTED once a person decides. The board is dark and dense, built for a month-end batch of 10 to 50 rows scanned in one pass. Hierarchy comes from size, weight and case, never from ornament. The only full-colour object on screen is the scanned bill, which sits in a dimmed plate the board frames.\n\nThe board is ruled, not stacked. The header strip, the drop gate, the board, the sheet and its field blocks are flat panels cut by 1px hairlines, and the bill's detail opens inline as a sheet under its own row. The build refuses two things outright: the card-per-upload feed, and the admin template with a side drawer. Motion happens only on a state change, and a pending state is always a flap, never a spinner.\n\nThe board has a light sheet for daylight offices. It is the same board printed on cool white, with the state inks darkened to hold 4.5:1. Both themes come from one set of custom properties, and the dark board is the default.",
+    "keyCharacteristics": [
+      "One board row per bill, with the check results set as marks in fixed columns.",
+      "Split-flap tiles carry every status and count, with the same tile in the header tallies, the rows, the verdict and the decision stamp.",
+      "Three state inks (amber, green, red) on a neutral board, and nothing decorative.",
+      "Condensed caps for codes, status and headings, system sans for prose, tabular numerals everywhere.",
+      "Detail opens inline under its row. The selected row lifts and the rest of the board dims.",
+      "Dark default, plus a token-for-token light sheet."
+    ],
+    "rules": [
+      {
+        "name": "The State Ink Rule",
+        "body": "Green and red mean passed and failed. They colour tiles, marks, tallies, decision buttons, failure call-outs and the outcome phrase after a section head, never decoration or prose emphasis. Amber means in motion, and also marks the one primary action, the drop gate, focus and selection.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Sheets Rule",
+        "body": "Every theme colour is a custom property with a dark value and a light value. A value written straight into a rule does not follow the theme switch; the Choose files fill is the one shipped literal kept the same in both sheets.",
+        "section": "colors"
+      },
+      {
+        "name": "The Board Face Rule",
+        "body": "What the board announces (status, counts, column and section heads, codes) is set in the condensed board face. What a person reads as a sentence (reasons, helper text, buttons, field labels) is set in the system sans. Uppercase is reserved for the board face.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Numerals are tabular everywhere (`font-variant-numeric: tabular-nums` on the body). Money is right-aligned and formatted en-IN to two decimals.",
+        "section": "typography"
+      },
+      {
+        "name": "The Fixed Cell Rule",
+        "body": "Each check result lives in its own column as a mark, present on every row from the moment the bill is queued. A floating badge or a status pill never replaces it.",
+        "section": "layout"
+      },
+      {
+        "name": "The Inline Sheet Rule",
+        "body": "A bill's detail opens under its own row, inside the board. It never opens as a modal or a side drawer.",
+        "section": "layout"
+      },
+      {
+        "name": "The Lift and Dim Rule",
+        "body": "Focus is shown in space: the selected row lifts and the rest of the board dims. Nothing else on the board casts a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** route every status and count through the split-flap tile, and flip it on every change of state.",
+      "**Do** keep check results as marks in their fixed FO, Rate and Totals columns, dashed until the bill has been read.",
+      "**Do** show pending as an amber READING tile with a ticking seconds tile beside it.",
+      "**Do** open a bill's detail inline under its row: lift the row and dim the rest of the board by switching text to dim ink.",
+      "**Do** define every new colour as a token pair under `:root` and `:root[data-theme=light]`, with light state inks at 4.5:1 or better.",
+      "**Do** set codes, status and headings in the condensed board face, and prose in the system sans, with tabular numerals throughout.",
+      "**Do** keep motion to state changes: 100 to 250ms (the flip is 110ms out plus 140ms in) with the exponential ease-out `cubic-bezier(.16,1,.3,1)`, and remove it under reduced motion."
+    ],
+    "donts": [
+      "**Don't** turn bills into a card-per-upload feed, or open a bill in a side drawer or a modal.",
+      "**Don't** use a spinner for a bill being read.",
+      "**Don't** leave a check cell blank or green when the check was not run. Not run is a hollow or dashed mark.",
+      "**Don't** add icons beyond the tick, the cross and the remove cross.",
+      "**Don't** use amber, green or red as decoration.",
+      "**Don't** dim row text with opacity. Dim it to dim ink so it keeps 4.5:1.",
+      "**Don't** uppercase prose, reasons, field values or button labels.",
+      "**Don't** load fonts or assets from a CDN. The desk runs on the office LAN."
+    ]
+  }
+}

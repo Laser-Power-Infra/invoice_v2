@@ -1,0 +1,123 @@
+{
+  "title": "Choose the visual world for the invoice desk",
+  "question": "Fresh hand. The roll assigned Dispatch Board. Keep it, take an alternate, or re-roll.",
+  "options": [
+    {
+      "id": "assigned",
+      "label": "Dispatch Board",
+      "kicker": "THE ROLL",
+      "lineage": "split-flap departure and dispatch boards in stations and transport yards",
+      "thesis": "Uploads are departures: every bill is a row on the board whose status flaps from QUEUED to READING to CLEARED or QUERY.",
+      "palette": ["#121417", "#1c2024", "#efece4", "#f2b632", "#3fb37f", "#e5533d"],
+      "materials": ["flap tiles with a hairline split", "condensed caps for codes", "tabular numerals", "the scan as a lit plate"],
+      "viewport": "Top: drop zone as the gate. Below: the board, one row per bill (file, vendor, FO no, amount, FO / Rate / Totals cells, status). Selecting a row opens its sheet: fields beside the scan.",
+      "risk": "A dark board next to white scans is high contrast for long sessions; the scan plate needs a dimmed frame and the board must not get cute with flap motion.",
+      "raised": [
+        {"from": "timetable-slide-rack", "raise": "State lives in fixed cells: each check is a mark in its own column, filled for pass, struck for fail, hollow for not checked, never a floating badge."},
+        {"from": "streaming-title-wall", "raise": "Focus is spatial: the selected row lifts and the rest of the board dims a step while its sheet is open."},
+        {"from": "variable-font-specimen", "raise": "No ornament: rank comes from size, weight and case only; the board carries no icons beyond the check marks."},
+        {"from": "acetate-manual", "raise": "Pending has its own physical state: a row being read shows its status flap mid-turn, not a spinner."}
+      ]
+    },
+    {
+      "id": "model-pick",
+      "label": "E-way Bill Form",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "GST e-way bill and consignment note printouts: boxed fields, part A / part B, QR and barcode",
+      "thesis": "The bill is read back as the form both teams already trust: boxed fields, numbered parts, the verdict printed as the form's own validity line.",
+      "palette": ["#fbfcfb", "#1a1f24", "#b9c2c9", "#1d4f91", "#c0392b"],
+      "materials": ["ruled field boxes", "part A / part B sections", "rubber stamp for the verdict"],
+      "viewport": "Batch table on top; the open bill as a two-part form, Part A the bill, Part B the freight order, mismatched boxes outlined.",
+      "risk": "Most familiar choice: government-form grammar is where an accounts tool usually lands, and can read bureaucratic."
+    },
+    {
+      "id": "challenger-jp-density",
+      "label": "High-Density Modules",
+      "verdict": "competitive",
+      "lineage": "Japanese contemporary high-density web",
+      "thesis": "Month-end batches on one screen: ruled modules, tiny gothic type, utility red for queries only.",
+      "palette": ["#ffffff", "#111111", "#d7261e", "#e6e8eb"],
+      "materials": ["hairline module grid", "small red header tabs"],
+      "viewport": "Every bill a compact ruled module in a packed grid; click to expand in place.",
+      "case": "Holds clarity for 50-bill batches; loses on identification, the teams know dense ERP screens, not this idiom.",
+      "risk": "Small type tires eyes on long sessions."
+    },
+    {
+      "id": "challenger-ticket-wallet",
+      "label": "Ticket Wallet",
+      "verdict": "competitive",
+      "lineage": "jet-age airline ticket wallets and carbon coupons",
+      "thesis": "Each bill is a coupon that gets stamped VALIDATED or QUERY; nothing disappears, it cancels.",
+      "palette": ["#ffffff", "#14264a", "#c62828", "#5b3f8c"],
+      "materials": ["carbon-copy numerals", "coupon tabs", "stamps"],
+      "viewport": "A wallet of coupons, one per bill, the open coupon showing bill and FO legs.",
+      "case": "Holds identification, carbon copies are the LR book they use; loses clarity, coupons hide the table.",
+      "risk": "Stamp theatre can slow scanning a batch."
+    },
+    {
+      "id": "challenger-timetable",
+      "label": "Timetable Slide Rack",
+      "verdict": "declined",
+      "lineage": "1971 pocket airline timetables on a light table",
+      "thesis": "One type size; rank by weight, case and reversal.",
+      "palette": ["#d9a520", "#2f3a40", "#f3eee0", "#d4381e"],
+      "materials": ["tinted glass", "raked panes"],
+      "viewport": "Bills on raked glass slides.",
+      "case": "Fuses poorly: the rake fights reading figures.",
+      "risk": "Legibility of amounts.",
+      "kept": "Each state as a mark in a fixed cell."
+    },
+    {
+      "id": "challenger-streaming",
+      "label": "Title Card Wall",
+      "verdict": "declined",
+      "lineage": "streaming catalog rows",
+      "thesis": "Rows of tiles; the focused one grows.",
+      "palette": ["#0e0f12", "#ffffff", "#e50914"],
+      "materials": ["poster tiles"],
+      "viewport": "Bills as poster tiles.",
+      "case": "Fuses poorly: scans are not posters, and rows hide totals.",
+      "risk": "Entertainment grammar on a payment check.",
+      "kept": "The focused row lifts, the rest dims."
+    },
+    {
+      "id": "challenger-specimen",
+      "label": "Type Specimen",
+      "verdict": "declined",
+      "lineage": "variable font specimens",
+      "thesis": "Hierarchy by scale contrast alone.",
+      "palette": ["#fafafa", "#111111", "#ff4f00"],
+      "materials": ["axis sliders"],
+      "viewport": "A giant glyph grid.",
+      "case": "Fuses poorly: nothing to morph in a bill.",
+      "risk": "Pure novelty.",
+      "kept": "No ornament; rank by size, weight, case."
+    },
+    {
+      "id": "challenger-manual",
+      "label": "Acetate Manual",
+      "verdict": "declined",
+      "lineage": "boxed-software manuals with tab dividers",
+      "thesis": "Every state is a physical ply: pending half-hinged, error an errata slip.",
+      "palette": ["#e8742a", "#f2f2ec", "#1f3fae", "#d4381e"],
+      "materials": ["acetate leaves", "tab rail"],
+      "viewport": "Bills as tabbed sections.",
+      "case": "Fuses poorly: tab rail suits docs, not a queue.",
+      "risk": "Heavy material for a quick check.",
+      "kept": "Pending is a visible physical state, not a spinner."
+    }
+  ],
+  "reroll": {"registers": ["safer", "bolder"]},
+  "buildPath": {"value": "code", "toggle": false},
+  "canon": true,
+  "canonCard": {
+    "label": "The category standard",
+    "thesis": "A clean admin dashboard: data table, status badges, detail drawer.",
+    "palette": ["#ffffff", "#0f172a", "#2563eb", "#16a34a"],
+    "materials": ["data table", "status badges", "side drawer"],
+    "viewport": "Upload bar on top, table of bills, row opens a drawer with fields and scan.",
+    "risk": "Indistinguishable from any admin template by design."
+  },
+  "steer": true,
+  "followup": false
+}

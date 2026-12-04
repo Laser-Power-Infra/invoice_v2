@@ -7,7 +7,7 @@ dependencies = [
     "fastapi>=0.115.0",
     "numpy>=2.0",
     "opencv-python>=4.10",
-    "pymupdf>=1.24",
+    "pymupdf>=1.25,<2",
     "rapidocr-onnxruntime>=1.4.4",
     "uvicorn>=0.30.0",
 ]

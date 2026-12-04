@@ -16,3 +16,7 @@ token.json
 Thumbs.db
 .vscode/
 .idea/
+
+# impeccable dev artefacts: screenshots and cache
+.impeccable/review/
+.impeccable/hook.cache.json
