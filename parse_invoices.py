@@ -109,6 +109,10 @@ _WORD_RE = "|".join(sorted([*_WORDS, *_UNITS, "hundred"], key=len, reverse=True)
 
 def words_num(s):
     """'SeventyThreeThousand FiveHundred Only' -> 73500.0. Indian units; OCR often drops the spaces."""
+    if re.search(r"paise", s or "", re.I):  # '... Eighty and Fifty Paise' -> 80.50, not 130
+        *rs, ps = re.split(r"\band\b", re.split(r"paise", s, flags=re.I)[0], flags=re.I)
+        if rs:
+            return (words_num(" ".join(rs)) or 0) + (words_num(ps) or 0) / 100 or None
     total = cur = 0
     for w in re.findall(_WORD_RE, (s or "").lower()):
         if w in _WORDS:
@@ -197,7 +201,7 @@ TABLE_STOP = STOP + r"|C\s*GST|S\s*GST|I\s*GST|RUPEES|AMOUNT\s*IN\s*WORDS|\bNOTE
 # Header fields: label regexes tried in priority order, then the value pattern right after the label.
 HEADER = {
     "bill_no": ([r"Bi[l1I]{2}\s*N[o0]", r"Bill\s*Number", r"Invoice\s*N[o0]", r"Inv\.?\s*N[o0]"], ID),  # OCR: 'Bill' -> 'Bi11'
-    "bill_date": ([r"Bi[l1I]{2}\s*(?:Dt|Date)", r"Invoice\s*(?:Date|Dt)", r"Dated", r"\bDate"], DATE),
+    "bill_date": ([r"Bi[l1I]{2,3}\s*(?:Dt|Date)", r"Invoice\s*(?:Date|Dt)", r"Dated", r"\bDate"], DATE),  # 'Bill1 Dt.'
 }
 # Totals: label regexes in priority order; value = amount box to the right on the same line.
 TOTALS = {
@@ -635,6 +639,7 @@ def match_check(bill, fo):
     unit = any(i.get("rate") and abs(i["rate"] - k * r) < 0.01 for i in items for r in rates for k in (1, 1000))
     base = bill.get("sub_total") or sum(i.get("amount") or 0 for i in items)  # no sub total printed: the rows must add up
     return {
+        "rows_total": base,  # the page shows this, so it never recomputes the rule
         "fo_no_match": fo_key(bill.get("fo_no")) == fo_key(fo.get("fo_no")) != "",
         "rate_match": bool(freight and rates) and (unit or abs(freight - sum(rates)) < 0.01 or any(
             abs(freight - k * r) < 0.01 for r in rates for k in range(1, trips + 1))),
@@ -647,15 +652,15 @@ def match_check(bill, fo):
 def parse_pages(name, pages):
     """pages = one list of text boxes per page."""
     out = {"file": name}
-    for boxes in pages:
+    for i, boxes in enumerate(pages):
         # the title line (OCR may split it: 'FREI GHT ORDER'), not a 'Freight Order Ref' mention
         titles = {re.sub(r"[^A-Z]", "", b["t"].upper()) for b in boxes}  # 'FREIGHT ORDER.' 
         if "FREIGHTORDER" in titles:
             out["freight_order"] = parse_fo(boxes)
         elif "WORKORDER" in titles:
             out["freight_order"] = parse_wo(boxes)
-        elif "bill" not in out:
-            out["bill"] = parse_bill(boxes)
+        elif "bill" not in out and len(boxes) >= 10:  # skip blank or near-empty pages (duplex back side)
+            out["bill"], out["bill_page"] = parse_bill(boxes), i  # ai_fill sends this page
     if "bill" in out and "freight_order" in out:
         bill, fo = out["bill"], out["freight_order"]
         key = lambda s: re.sub(r"[^A-Z0-9]", "", (s or "").upper())
@@ -690,7 +695,6 @@ def reasons(r):
 
 
 if __name__ == "__main__":  # python parse_invoices.py bill.pdf -> parsed JSON, for checking one bill without the server
-    assert words_num("SeventyThreeThousand FiveHundred Only") == 73500 and words_num("ONELACFORTYTWO THOUSAND") == 142000
     sys.stdout.reconfigure(encoding="utf-8")
     r = parse_pdf(Path(sys.argv[1]))
     print(json.dumps(r | {"problems": reasons(r)}, indent=2, ensure_ascii=False))

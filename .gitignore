@@ -5,6 +5,7 @@ __pycache__/
 
 # uploaded bills and their parsed results: real vendor documents, kept on this PC only
 uploads/
+/*.pdf
 
 # secrets, in case Google or other credentials come back
 .env

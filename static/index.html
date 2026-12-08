@@ -127,6 +127,13 @@
   .mk[data-m=wait] { border-style:dashed; border-color:var(--line); }
   .mk.land { animation:land .2s var(--out) calc(var(--i) * 70ms) backwards; }
   @keyframes land { from { transform:scale(.55); opacity:0; } }
+  .ai { display:inline-block; margin-left:.4rem; padding:0 .3rem; border:1px solid var(--amber); border-radius:3px;
+        color:var(--amber); font-size:.7rem; font-weight:600; letter-spacing:.06em; vertical-align:middle; cursor:help; }
+  .ai.ed { border-color:var(--green); color:var(--green); }
+  .fld { width:100%; min-width:5.5rem; padding:.25rem .4rem; font:inherit; font-weight:600; color:var(--ink); background:var(--ground);
+         border:1px solid var(--line-2); border-radius:3px; }
+  .fld:focus { border-color:var(--amber); outline:none; }
+  .btn:disabled { opacity:.6; cursor:progress; }
   .code { font-family:var(--board); font-stretch:semi-condensed; letter-spacing:.03em; white-space:nowrap; }
   tr.ghost-msg td { padding:1rem .75rem .5rem; color:var(--ink-2); text-align:center; }
 
@@ -152,6 +159,8 @@
   .acts .btn { white-space:nowrap; }
   .gatebar { display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; margin-top:1rem; padding:.75rem; border:1px solid var(--line-2); border-radius:4px; background:var(--panel); }
   .gatebar p { margin:0; color:var(--ink-2); font-size:.85rem; }
+  .gatebar .send-err { flex-basis:100%; }
+  .send-err { color:var(--red); } .send-err p, .send-err ul { margin:.2rem 0; } .send-err ul { padding-left:1.2rem; }
   .gatebar kbd { font:600 .75rem var(--board); padding:.05rem .35rem; border:1px solid var(--line-2); border-radius:3px; }
   .btn.ok { background:var(--green); border-color:var(--green); color:var(--panel); }
   .btn.ok:hover { filter:brightness(1.08); background:var(--green); }
@@ -412,9 +421,21 @@ function refresh(b) {
 }
 
 // Human gate: a person approves or rejects every read bill; nothing reaches the ERP without it.
-// shortcut: decisions live in this tab only until the database and the ERP queue exist.
-function decide(b, v) {
-  if (!b.r || b.r.error) return;
+// Approve publishes the freight task (POST /api/approve); the server's uploads/*.task.json stops a second send.
+// shortcut: Reject and the board itself live in this tab only, until the database exists.
+async function decide(b, v) {
+  if (!b.r || b.r.error || b.sending || b.sent || b.editing || b.asking) return;  // never send unsaved or half-read fields
+  if (v === "approved") {
+    b.sending = true; b.sendErr = null; refresh(b); say(`${b.file.name}: sending to the ERP worker...`);
+    try {
+      const res = await fetch(`/api/approve?saved_as=${encodeURIComponent(b.r.saved_as || "")}`, { method: "POST" });
+      const j = await res.json().catch(() => ({}));
+      if (res.ok || res.status === 409) b.sent = j;  // 409: already sent earlier, e.g. before a reload
+      else b.sendErr = j.problems || [j.error || `Server answered ${res.status}`];
+    } catch (e) { b.sendErr = [`Server not reachable: ${e.message}`]; }
+    b.sending = false;
+    if (b.sendErr) { refresh(b); say(`${b.file.name}: not sent. ${b.sendErr.join("; ")}`); return; }
+  }
   b.review = v; b.at = v ? new Date() : null;
   paintRow(b); tally(); refresh(b);
   say(`${b.file.name}: ${v || "decision undone"}.`);
@@ -423,7 +444,8 @@ function decide(b, v) {
 }
 
 function retry(b) {
-  b.r = null; b.state = "queued"; b.review = null;
+  if (b.sent || b.sending) return;  // a re-read gets a new upload name and could be sent a second time
+  b.r = null; b.state = "queued"; b.review = null; b.sendErr = null;
   $(".tick", b.tr).hidden = true;
   paintRow(b); tally(); refresh(b);
   queue = queue.then(() => read(b));
@@ -473,6 +495,11 @@ function toggle(b) {
     if (e.target.closest(".ok")) decide(b, "approved");
     if (e.target.closest(".no")) decide(b, "rejected");
     if (e.target.closest(".undo")) decide(b, null);
+    if (e.target.closest(".edit")) { b.editing = true; b.editErr = null; refresh(b); $("input.fld", b.sheet)?.focus(); }
+    if (e.target.closest(".cancel")) { b.editing = false; b.editErr = null; refresh(b); }
+    if (e.target.closest(".save")) save(b);
+    if (e.target.closest(".askai")) askAI(b);
+    if (e.target.closest(".addrow")) addRow(b);
   };
 }
 
@@ -495,18 +522,24 @@ function body(b) {
     <div><p>${b.state === "reading" ? "Reading this bill now. Fields appear here when it is done." : "Waiting for the bills ahead of it."}</p></div></div>`;
   const bill = r.bill, fo = r.freight_order, m = r.match, p = r.problems;
   const failed = new Set(m ? CHECKS.map(c => c[0]).filter(k => !m[k]).flatMap(k => FLAGS[k] || []) : []);
-  const words = p.map(x => PROBLEM[x] || x.replace(/^missing /, "Not read: ").replace(/_/g, " "));
+  const ai = r.ai || {}, aiSet = new Set(ai.fields || []), nice = (fs) => fs.map(label).join(", ");
+  const ed = { on: !!b.editing, done: new Set(r.edited || []) };  // edit mode, and paths edited by hand
+  const words = p.map(x => PROBLEM[x] || x.replace(/^missing /, "Not read: ").replace(/_/g, " "))
+    .concat(ai.error ? [`AI fallback failed: ${ai.error}`] : [], ai.uncertain?.length ? [`AI could not read: ${nice(ai.uncertain)}`] : [])
+    .concat(aiSet.size ? [`Read by AI (OCR missed them), check on the scan: ${nice([...aiSet])}`] : []);
   let h = `<div class="verdict"><span class="flap" data-s="${shown}">${STATUS[shown]}</span>
-    <div>${r.error ? `<p>${esc(r.error)}</p>` : p.length ? `<ul>${words.map(w => `<li>${esc(w)}</li>`).join("")}</ul>`
+    <div>${r.error ? `<p>${esc(r.error)}</p>` : words.length ? `<ul>${words.map(w => `<li>${esc(w)}</li>`).join("")}</ul>`
       : `<p>All required fields were read and the bill agrees with the freight order.</p>`}</div>
-    <div class="acts"><a class="btn" href="${b.url}" target="_blank" rel="noopener">Open scan</a>${r.error ? '<button class="btn retry" type="button">Read again</button>' : '<button class="btn dl" type="button">Download JSON</button>'}<button class="btn rm" type="button">Remove</button></div></div>`;
+    <div class="acts">${tools(b)}<a class="btn" href="${b.url}" target="_blank" rel="noopener">Open scan</a>${r.error ? '<button class="btn retry" type="button">Read again</button>' : '<button class="btn dl" type="button">Download JSON</button>'}<button class="btn rm" type="button">Remove</button></div></div>
+    ${b.editErr ? `<p class="send-err" role="alert">${esc(b.editErr)}</p>` : ""}
+    ${r.store_error ? `<p class="send-err">Not saved to the database: ${esc(r.store_error)}</p>` : ""}`;
   if (!r.error) h += gatebar(b, p);
   const nfail = m ? CHECKS.filter(([k]) => !m[k]).length : 0, nmiss = missingSet(bill || {}).size;
   if (m) h += `<h3>Checks${sec(!nfail, nfail ? `${nfail} of 3 failed` : "all 3 pass")}</h3>${checks(bill, fo, m)}`;
-  if (bill) h += `<h3>Bill${sec(!nmiss, nmiss ? `${nmiss} field${nmiss > 1 ? "s" : ""} not read` : "all required fields read")}</h3>${block(bill, ["items", "missing"], failed, missingSet(bill))}
-    <h3>Bill rows${sec(bill.items.length > 0, `${bill.items.length} row${bill.items.length === 1 ? "" : "s"}`)}</h3>${rows(bill.items)}`;
-  if (!r.error) h += fo ? `<h3>Freight order${sec(!!fo.fo_no, fo.fo_no ? "read" : "FO number not read")}</h3>${block(fo, ["items"], failed, new Set())}
-    <h3>Freight order rows${sec(fo.items.length > 0, `${fo.items.length} row${fo.items.length === 1 ? "" : "s"}`)}</h3>${rows(fo.items)}`
+  if (bill) h += `<h3>Bill${sec(!nmiss, nmiss ? `${nmiss} field${nmiss > 1 ? "s" : ""} not read` : "all required fields read")}</h3>${block(bill, ["items", "missing"], failed, missingSet(bill), aiSet, "bill", ed)}
+    <h3>Bill rows${sec(bill.items.length > 0, `${bill.items.length} row${bill.items.length === 1 ? "" : "s"}${aiSet.has("items") ? ", read by AI" : ""}`)}</h3>${rows(bill.items, "bill", ed)}`;
+  if (!r.error) h += fo ? `<h3>Freight order${sec(!!fo.fo_no, fo.fo_no ? "read" : "FO number not read")}</h3>${block(fo, ["items"], failed, new Set(), new Set(), "freight_order", ed)}
+    <h3>Freight order rows${sec(fo.items.length > 0, `${fo.items.length} row${fo.items.length === 1 ? "" : "s"}`)}</h3>${rows(fo.items, "freight_order", ed)}`
     : `<h3>Freight order${sec(false, "no freight order page found")}</h3>`;
   return h;
 }
@@ -515,39 +548,120 @@ const sec = (ok, text) => `<span class="sec" data-m="${ok ? "pass" : "fail"}">${
 const hhmm = (d) => d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
 
 function gatebar(b, p) {
+  if (b.sent) return `<div class="gatebar"><span class="flap" data-s="approved">${STATUS.approved}</span>
+    <p>Sent to the ERP worker at ${esc(b.sent.sent_at || hhmm(b.at))}, task <span class="code">${esc(b.sent.id || "")}</span>. It cannot be undone here.</p></div>`;
   if (b.review) return `<div class="gatebar"><span class="flap" data-s="${b.review}">${STATUS[b.review]}</span>
-    <p>${b.review === "approved" ? `Approved at ${hhmm(b.at)}. Ready for ERP entry.` : `Rejected at ${hhmm(b.at)}. It will not be entered in the ERP.`}</p><button class="btn undo" type="button">Undo</button></div>`;
-  return `<div class="gatebar"><button class="btn ok" type="button">${p.length ? "Approve anyway" : "Approve"}</button>
-    <button class="btn no" type="button">Reject</button><p>Shortcuts on a selected row: <kbd>A</kbd> approve, <kbd>R</kbd> reject.</p></div>`;
+    <p>Rejected at ${hhmm(b.at)}. It will not be entered in the ERP.</p><button class="btn undo" type="button">Undo</button></div>`;
+  const list = (head, xs, alert) => `<div class="send-err"${alert ? ' role="alert"' : ""}><p>${head}</p><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+  const erp = b.r.erp_problems || [];
+  // a refused send shows why; before that, the same rules are checked ahead so nobody is surprised by the refusal
+  const err = b.sendErr ? list("Not sent to the ERP worker. Fix these with Edit fields (or Send to AI), then approve again:", b.sendErr, true)
+    : erp.length ? list("The ERP worker will refuse this bill until these are fixed (Edit fields, or Send to AI):", erp) : "";
+  return `<div class="gatebar"><button class="btn ok" type="button"${b.sending ? " disabled" : ""}>${b.sending ? "Sending..." : p.length || erp.length ? "Approve anyway" : "Approve"}</button>
+    <button class="btn no" type="button">Reject</button><p>Approve sends the bill to the ERP worker. Shortcuts on a selected row: <kbd>A</kbd> approve, <kbd>R</kbd> reject.</p>${err}</div>`;
 }
 
 const missingSet = (bill) => new Set((bill.missing || "").split(/,\s*/).filter(Boolean));
 
 function checks(bill, fo, m) {
-  const items = bill.items || [];
-  const base = bill.sub_total || items.reduce((s, i) => s + (i.amount || 0), 0);
   const row = (k, name, onBill, onFo) => `<tr class="${m[k] ? "" : "fail"}"><td>${name}</td><td>${onBill}</td><td>${onFo}</td>
     <td class="res"><span class="mk" data-m="${m[k] ? "pass" : "fail"}" role="img" aria-label="${m[k] ? "passes" : "fails"}">${ICON[m[k] ? "pass" : "fail"]}</span></td></tr>`;
   const nr = '<span class="nil">not read</span>';
   return `<div class="grid checks"><table><tr><th>Check</th><th>On the bill</th><th>On the freight order</th><th><span class="sr">Result</span></th></tr>
     ${row("fo_no_match", "FO number", `<span class="code">${fmt(bill.fo_no, "", nr)}</span>`, `<span class="code">${fmt(fo.fo_no, "", nr)}</span>`)}
     ${row("rate_match", "Rate", "Freight " + fmt(m.bill_freight, "bill_freight", nr), m.fo_rates.length ? (m.fo_rates.length > 1 ? "Rates " : "Rate ") + m.fo_rates.map(v => money(v)).join(" + ") : nr)}
-    ${row("totals_add_up", "Totals", `Rows ${fmt(base, "amount", nr)} + charges ${fmt(bill.other_charges || 0, "other_charges")}`, `Grand total on the bill ${fmt(bill.grand_total, "grand_total", nr)}`)}
+    ${row("totals_add_up", "Totals", `Rows ${fmt(m.rows_total, "amount", nr)} + charges ${fmt(bill.other_charges || 0, "other_charges")}`, `Grand total on the bill ${fmt(bill.grand_total, "grand_total", nr)}`)}
   </table></div>`;
 }
 
-function block(obj, skip, failed, missing) {
+const AI_TAG = '<span class="ai" title="Read by AI because OCR could not read it. Check it on the scan.">AI</span>';
+const ED_TAG = '<span class="ai ed" title="Changed by hand on this page.">edited</span>';
+const ROW_COLS = ["cn_no", "cn_date", "lorry_no", "your_inv_no", "fo_no", "from", "to", "amount"];  // a bill row added by hand
+// One input per value; data-p is the path the server writes (POST /api/edit), data-v the value it had.
+const field = (p, v, name) => `<input class="fld" data-p="${esc(p)}" data-v="${esc(v ?? "")}" value="${esc(v ?? "")}" aria-label="${esc(name)}"${MONEY.has(p.split(".").pop()) ? ' inputmode="decimal"' : ""}>`;
+
+function block(obj, skip, failed, missing, ai = new Set(), path = "", ed = { on: false, done: new Set() }) {
   return `<div class="block">${Object.entries(obj).filter(([k]) => !skip.includes(k)).map(([k, v]) => {
-    const bad = failed.has(k) || missing.has(k);
-    return `<div class="${bad ? "bad" : ""}"><span>${esc(label(k))}${failed.has(k) ? ", check failed" : ""}</span><b class="${CODES.has(k) && v ? "code" : ""}">${fmt(v, k, '<span class="nil">not read</span>')}</b></div>`;
+    const bad = failed.has(k) || missing.has(k), p = `${path}.${k}`;
+    const tag = (ai.has(k) ? AI_TAG : "") + (ed.done.has(p) ? ED_TAG : "");
+    const val = ed.on && k !== "type" ? field(p, v, label(k)) : `<b class="${CODES.has(k) && v ? "code" : ""}">${fmt(v, k, '<span class="nil">not read</span>')}</b>`;
+    return `<div class="${bad ? "bad" : ""}"><span>${esc(label(k))}${failed.has(k) ? ", check failed" : ""}${tag}</span>${val}</div>`;
   }).join("")}</div>`;
 }
 
-function rows(items) {
-  if (!items || !items.length) return `<div class="info">No table rows were read.</div>`;
-  const cols = [...new Set(items.flatMap(Object.keys))].filter(c => items.some(it => it[c] !== null && it[c] !== undefined && it[c] !== ""));
-  return `<div class="grid"><table><tr>${cols.map(c => `<th>${esc(label(c))}</th>`).join("")}</tr>${
-    items.map(it => `<tr>${cols.map(c => `<td class="${typeof it[c] === "number" ? "n" : CODES.has(c) || /date|valid/.test(c) ? "code" : ""}">${fmt(it[c], c)}</td>`).join("")}</tr>`).join("")}</table></div>`;
+function rows(items, path = "", ed = { on: false, done: new Set() }) {
+  const add = ed.on && path === "bill" ? `<button class="btn addrow" type="button">+ Add row</button>` : "";
+  if (!items || !items.length) {
+    if (!add) return `<div class="info">No table rows were read.</div>`;
+    items = [];
+  }
+  let cols = [...new Set(items.flatMap(Object.keys))].filter(c => items.some(it => it[c] !== null && it[c] !== undefined && it[c] !== ""));
+  if (add) cols = [...new Set([...cols, ...ROW_COLS])];
+  const cell = (it, c, i) => {
+    const p = `${path}.items.${i}.${c}`;
+    if (ed.on) return `<td>${field(p, it[c], `Row ${i + 1} ${label(c)}`)}</td>`;
+    return `<td class="${typeof it[c] === "number" ? "n" : CODES.has(c) || /date|valid/.test(c) ? "code" : ""}">${fmt(it[c], c)}${ed.done.has(p) ? ED_TAG : ""}</td>`;
+  };
+  return `<div class="grid"><table data-path="${path}" data-cols="${cols.join(",")}"><tr>${cols.map(c => `<th>${esc(label(c))}</th>`).join("")}</tr>${
+    items.map((it, i) => `<tr>${cols.map(c => cell(it, c, i)).join("")}</tr>`).join("")}</table></div>${add}`;
+}
+
+// Buttons for a read, unsent bill: edit every field, or let the AI read the required fields OCR missed.
+function tools(b) {
+  const r = b.r;
+  if (r.error || b.sent || b.sending) return "";
+  if (b.editing) return `<button class="btn ok save" type="button"${b.saving ? " disabled" : ""}>${b.saving ? "Saving..." : "Save"}</button><button class="btn cancel" type="button">Cancel</button>`;
+  const ai = r.bill && r.bill.missing ? `<button class="btn askai" type="button"${b.asking ? " disabled" : ""}>${b.asking ? "Reading with AI..." : "Send to AI"}</button>` : "";
+  return `${ai}<button class="btn edit" type="button"${b.asking ? " disabled" : ""}>Edit fields</button>`;
+}
+
+function setResult(b, r) {
+  b.r = r; r.problems = r.problems || [];
+  b.state = r.problems.length ? "query" : "cleared";
+  paintRow(b, true); tally(); refresh(b);
+}
+
+// POST to /api/edit or /api/ai; the server saves the bill, re-runs the checks and returns it. Approve sends that copy.
+async function change(b, url, body) {
+  try {
+    const res = await fetch(`${url}?saved_as=${encodeURIComponent(b.r.saved_as || "")}`,
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) return j.error || `Server answered ${res.status}`;
+    setResult(b, j);
+  } catch (e) { return `Server not reachable: ${e.message}`; }
+}
+
+async function save(b) {
+  const changed = Object.fromEntries([...b.sheet.querySelectorAll("input.fld")].filter(i => i.value.trim() !== i.dataset.v).map(i => [i.dataset.p, i.value]));
+  if (!Object.keys(changed).length) { b.editing = false; b.editErr = null; refresh(b); return; }
+  // no re-render while saving or after a refusal: it would throw away what was typed
+  const btn = $(".save", b.sheet);
+  b.saving = true; btn.disabled = true; btn.textContent = "Saving...";
+  const err = await change(b, "/api/edit", changed);
+  b.saving = false;
+  if (err) {
+    btn.disabled = false; btn.textContent = "Save";
+    const left = $(".sheet-in > div", b.sheet);
+    const p = $(".edit-err", left) || left.insertBefore(Object.assign(document.createElement("p"), { className: "send-err edit-err", role: "alert" }), left.children[1]);
+    p.textContent = "Not saved: " + err;
+  } else { b.editing = false; b.editErr = null; refresh(b); }
+  say(`${b.file.name}: ${err ? "not saved. " + err : "saved, " + Object.keys(changed).length + " field(s) changed."}`);
+}
+
+async function askAI(b) {
+  b.asking = true; b.editErr = null; refresh(b); say(`${b.file.name}: reading the missing fields with AI...`);
+  const err = await change(b, "/api/ai");
+  b.asking = false; b.editErr = err || null; refresh(b);
+  const ai = b.r.ai || {};
+  say(`${b.file.name}: ${err || ai.error ? "AI did not fill the fields. " + (err || ai.error) : "AI filled " + (ai.fields || []).length + " field(s)."}`);
+}
+
+function addRow(b) {
+  const t = $("table[data-path=bill]", b.sheet), cols = t.dataset.cols.split(","), i = t.rows.length - 1;
+  const tr = t.insertRow();
+  tr.innerHTML = cols.map(c => `<td>${field(`bill.items.${i}.${c}`, "", `Row ${i + 1} ${label(c)}`)}</td>`).join("");
+  tr.querySelector("input").focus();
 }
 
 function download(b) {

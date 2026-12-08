@@ -1,0 +1,15 @@
+# Runs on the server in D:/invoice_v2. A push to main builds the image and deploys it (.github/workflows/deploy.yml).
+# Secrets stay in .env (RabbitMQ, Claude, database, bucket), mounted into the container, never copied into the image.
+services:
+  invoice-dashboard:
+    image: ghcr.io/laser-power-infra/invoice_v2:${APP_VERSION:-latest}
+    container_name: invoice-dashboard
+    volumes:
+      - ./.env:/app/.env:ro
+      - ./uploads:/app/uploads   # every uploaded PDF, its parsed JSON, log.csv and sent tasks
+    ports:
+      - "6028:6028"
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
+    restart: unless-stopped

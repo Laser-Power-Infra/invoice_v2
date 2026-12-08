@@ -1,0 +1,145 @@
+name: Build and Deploy
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "*.py"
+      - "static/**"
+      - "samples/**"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "docker-compose.yml"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/**"
+
+concurrency:
+  group: deploy-${{ github.repository }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  test:
+    name: Self-checks and sample bills (no network, no keys)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - name: Self-checks
+        run: |
+          for m in erp_task store ai_fill; do
+            echo "== $m"
+            uv run python $m.py
+          done
+      - name: Parse the sample bills
+        run: uv run --with pytest pytest -q test_samples.py
+
+  build-and-push:
+    name: Build & Push image
+    needs: test
+    # Only the org repo deploys; forks skip both jobs (deploy needs this one).
+    if: github.repository_owner == 'laser-power-infra'  # Actions compares strings ignoring case
+    runs-on: ubuntu-latest
+    outputs:
+      short_sha: ${{ steps.vars.outputs.short_sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract short SHA
+        id: vars
+        run: echo "short_sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Lowercase owner
+        id: owner
+        run: echo "name=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          tags: |
+            ghcr.io/${{ steps.owner.outputs.name }}/invoice_v2:latest
+            ghcr.io/${{ steps.owner.outputs.name }}/invoice_v2:${{ steps.vars.outputs.short_sha }}
+
+  deploy:
+    name: Deploy to Server
+    needs: build-and-push
+    runs-on: self-hosted
+    steps:
+      - name: Checkout latest code
+        uses: actions/checkout@v4
+
+      - name: Sync latest docker-compose.yml
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force "D:/invoice_v2" | Out-Null
+          Copy-Item -Path "docker-compose.yml" -Destination "D:/invoice_v2/docker-compose.yml" -Force
+          Write-Host "Synced latest docker-compose.yml to D:/invoice_v2/"
+
+      - name: Pull and restart container
+        shell: powershell
+        working-directory: D:/invoice_v2
+        env:
+          APP_VERSION: ${{ needs.build-and-push.outputs.short_sha }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          # .env is mounted as a file; if it is missing Docker would create a folder in its place
+          if (-not (Test-Path ".env" -PathType Leaf)) { throw "D:/invoice_v2/.env is missing" }
+
+          docker compose pull invoice-dashboard
+          docker compose up -d --no-deps invoice-dashboard
+
+          $repo = "ghcr.io/laser-power-infra/invoice_v2"
+          $allImages = docker images --filter "reference=$repo" --format "{{.ID}}" | Select-Object -Unique
+          $oldImages = $allImages | Select-Object -Skip 2
+
+          if ($oldImages) {
+              Write-Host "Cleaning up old images: $oldImages"
+              $oldImages | ForEach-Object { docker rmi -f $_ }
+          } else {
+              Write-Host "No old images to prune. Latest and previous images preserved."
+          }
+
+          docker image prune -f
+
+      - name: Wait for /api/health
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          $url = "http://localhost:6028/api/health"
+          for ($i = 1; $i -le 12; $i++) {
+              try {
+                  $r = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 5
+                  if ($r.StatusCode -eq 200) {
+                      Write-Host "Healthy: $($r.Content)"
+                      exit 0
+                  }
+              } catch {
+                  Write-Host "Attempt $i/12: not ready yet ($($_.Exception.Message))"
+              }
+              Start-Sleep -Seconds 5
+          }
+          Write-Host "invoice-dashboard did not become healthy at $url within 60s; last 50 log lines:"
+          docker compose -f D:/invoice_v2/docker-compose.yml logs --tail 50 invoice-dashboard
+          exit 1
