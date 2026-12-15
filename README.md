@@ -116,6 +116,8 @@ is down, the page shows "Not saved to the database", the terminal logs why, and 
 ## Limits
 
 - One bill is read at a time, about 15–20 s each; more uploads wait in line.
+- OCR uses at most 2 CPU cores (`OCR_THREADS` in `parse_invoices.py`, `cpus: "2"` in `docker-compose.yml`).
+  Before, each read used every core (about 1200% CPU on a 16-core PC) for the same speed.
 - OCR does not read handwriting. If the FO number is only written in pen (often at the top), it shows as "not read":
   use **Send to AI**, which is asked to read handwritten FO numbers, or type it in with **Edit fields**.
 - Uploaded PDFs are kept in `uploads/` and never deleted automatically.

@@ -12,6 +12,7 @@ services:
     logging:
       driver: json-file
       options: {max-size: "10m", max-file: "5"}
+    cpus: "2"   # hard cap: OCR is limited to 2 threads in parse_invoices.py, this keeps the whole container there
     restart: unless-stopped
     networks:
       - infra

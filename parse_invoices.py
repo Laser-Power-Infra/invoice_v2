@@ -5,6 +5,7 @@ Used by app.py (upload dashboard). For one bill without the server:
 """
 import json, re, math, sys, unicodedata
 from pathlib import Path
+import cv2
 import numpy as np
 from rapidocr_onnxruntime import RapidOCR
 try:
@@ -16,6 +17,8 @@ AMT = r"[\d,]+\.\d{2}(?![\d.])"  # not weight 18.000 -> 18.00, not date 17.10.20
 DATE = r"(?:3[01]|[12]\d|0[1-9]|[1-9])[-/.](?:1[0-2]|0[1-9]|[1-9]|[A-Za-z]{3})[-/.](?:20\d{2}|\d{2})"  # 06/10/26, 9-Oct-26, 22.10.2026; day/month range-checked
 FO_NO = r"[FW][A-Z0-9]\d{2}[A-Z0-9]-[\d.]{5,6}"  # freight order FO269-00028, work order W226Y-00282
 _ocr = None
+OCR_THREADS = 2  # by default each OCR run used every core (~1150% CPU on the server); 2 keeps it near 200%
+cv2.setNumThreads(OCR_THREADS)
 
 
 # ---------- OCR -> boxes ----------
@@ -27,7 +30,6 @@ def box(x0, y0, x1, y1, t):
 def scan_pages(path):
     """Page images without pymupdf: a scanner PDF holds one JPEG per page.
     shortcut: assumes 300-DPI scans stored in page order (true for all Laser scans seen); other PDFs need pymupdf."""
-    import cv2
     data = Path(path).read_bytes()
     jpgs = re.findall(rb"stream\r?\n(\xff\xd8.*?)\r?\nendstream", data, re.S)
     rots = [int(r) for r in re.findall(rb"/Rotate\s+(\d+)", data)]
@@ -50,7 +52,7 @@ def page_boxes(page):
             k = 300 / 72
             return [box(w[0] * k, w[1] * k, w[2] * k, w[3] * k, w[4]) for w in words]
         png = lambda rot: page.get_pixmap(matrix=pymupdf.Matrix(300 / 72, 300 / 72).prerotate(rot)).tobytes("png")
-    _ocr = _ocr or RapidOCR()
+    _ocr = _ocr or RapidOCR(intra_op_num_threads=OCR_THREADS, inter_op_num_threads=1)
     res = _ocr(png(0))[0] or []
     # Landscape bills scanned sideways: most text boxes are tall and narrow. OCR at 90 and 270 deg without the
     # per-line orientation fix (use_cls=False) so upside-down text scores low, and keep the more confident read.
