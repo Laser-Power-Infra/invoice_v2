@@ -232,6 +232,11 @@
     .sheet-in { padding:1rem; }
     .acts { margin-left:0; }
   }
+  .toast { position:fixed; right:1.25rem; bottom:1.25rem; z-index:10; max-width:min(26rem, calc(100vw - 2.5rem)); padding:.75rem 1rem;
+           border:1px solid var(--line-2); border-left:4px solid var(--green); border-radius:4px; background:var(--panel); color:var(--ink);
+           box-shadow:0 8px 24px -8px var(--shade); font-weight:600; overflow-wrap:anywhere; animation:toast .25s var(--out); }
+  .toast[hidden] { display:none; }
+  @keyframes toast { from { opacity:0; transform:translateY(.75rem); } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; }
   }
@@ -296,6 +301,7 @@
   </section>
 </main>
 <div class="sr" role="status" aria-live="polite" id="say"></div>
+<div class="toast" id="toast" aria-hidden="true" hidden></div><!-- say() already announces it to screen readers -->
 
 <script>
 const CHECKS = [["fo_no_match", "FO"], ["rate_match", "Rate"], ["totals_add_up", "Totals"]];
@@ -467,6 +473,7 @@ async function decide(b, v) {
       const res = await fetch(`/api/approve?saved_as=${encodeURIComponent(b.r.saved_as || "")}`, { method: "POST" });
       const j = await res.json().catch(() => ({}));
       if (res.ok || (res.status === 409 && j.id)) b.sent = j;  // 409 with a task id: already sent earlier, e.g. before a reload
+      if (res.ok) toast(`Sent to the ERP worker: ${b.file.name}, task ${j.id}`);
       else b.sendErr = j.problems || [j.error || `Server answered ${res.status}`];
     } catch (e) { b.sendErr = [`Server not reachable: ${e.message}`]; }
     b.sending = false;
@@ -711,6 +718,14 @@ function download(b) {
 }
 
 function say(msg) { $("#say").textContent = msg; }
+
+let toastTimer;
+function toast(msg) {  // visible confirmation; a new one replaces the old and restarts the 4 s
+  const t = $("#toast");
+  t.hidden = true; t.textContent = msg; void t.offsetWidth; t.hidden = false;  // reflow so the slide-in plays again
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 4000);
+}
 
 // ---------- History: saved bills from the database (GET /api/bills), paged on the server, read-only ----------
 const HSTATUS = { sent: ["approved", "Sent"], correct: ["cleared", "Cleared"], query: ["query", "Query"], error: ["error", "Error"], rejected: ["rejected", "Rejected"] };

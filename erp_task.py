@@ -85,8 +85,6 @@ def build(r):
     vouchers = [v for l in lines for v in l["vouchers"]]
     natures = {nature(v) for v in vouchers} - {None}
     problems = []
-    if bill.get("other_charges"):
-        problems.append(f"other/ST charges {bill['other_charges']:.2f}: the ERP worker cannot enter them yet")
     try:
         code, why = transporter_code(bill, table("transporter_master"))
     except OSError as e:
