@@ -68,9 +68,12 @@ def upload_pdf(path, stem):
     if not bucket:
         raise RuntimeError("AWS_S3_BUCKET is not set in .env")
     key = f"freight-bills/{stem}.pdf"
+    from botocore.config import Config
     boto3.client("s3", endpoint_url=setting("AWS_ENDPOINT_URL_S3") or None, region_name=setting("AWS_REGION") or None,
                  aws_access_key_id=setting("AWS_ACCESS_KEY_ID") or None,
                  aws_secret_access_key=setting("AWS_SECRET_ACCESS_KEY") or None,
+                 # runs under app.SEND_LOCK: fail in seconds, not boto's default minutes of retries
+                 config=Config(connect_timeout=5, read_timeout=30, retries={"max_attempts": 2}),
                  ).upload_file(str(path), bucket, key, ExtraArgs={"ContentType": "application/pdf"})
     return public_url(key)
 

@@ -37,8 +37,8 @@ jobs:
             echo "== $m"
             uv run python $m.py
           done
-      - name: Parse the sample bills
-        run: uv run --with pytest pytest -q test_samples.py
+      - name: Server rules and the sample bills
+        run: uv run --with pytest pytest -q
 
   build-and-push:
     name: Build & Push image

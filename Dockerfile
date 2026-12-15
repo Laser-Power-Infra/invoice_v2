@@ -1,8 +1,8 @@
 FROM python:3.12-slim
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:0.12.3 /uv /uvx /bin/
 
-# OpenCV (used by rapidocr) needs these shared libraries on slim
-RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
+# OpenCV (used by rapidocr) needs these shared libraries on slim; tzdata for TZ in docker-compose.yml
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 tzdata \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

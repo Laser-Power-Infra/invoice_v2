@@ -12,6 +12,8 @@ services:
     logging:
       driver: json-file
       options: {max-size: "10m", max-file: "5"}
+    environment:
+      TZ: Asia/Kolkata   # upload names, log.csv and "sent at" in India time, not UTC
     cpus: "2"   # hard cap: OCR is limited to 2 threads in parse_invoices.py, this keeps the whole container there
     restart: unless-stopped
     networks:

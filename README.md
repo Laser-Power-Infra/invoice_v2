@@ -28,7 +28,7 @@ python parse_invoices.py bill.pdf
 ## Deploy (server)
 
 A push to `main` runs `.github/workflows/deploy.yml`, the same flow as `auto_ocr` and `tender-executive-automation`:
-1. **Test:** the self-checks (`erp_task.py`, `store.py`, `ai_fill.py`) and `test_samples.py` on the sample bills.
+1. **Test:** the self-checks (`erp_task.py`, `store.py`, `ai_fill.py`) `test_app.py` (edits, send once) and `test_samples.py` on the sample bills.
 2. **Build:** the `Dockerfile` image is pushed to `ghcr.io/laser-power-infra/invoice_v2` (`latest` and the short commit SHA).
 3. **Deploy:** the self-hosted runner copies `docker-compose.yml` to `D:/invoice_v2`, pulls the image, restarts the
    `invoice-dashboard` container, then waits for `/api/health`.
@@ -69,7 +69,8 @@ On the server the page is `http://<server-IP>:6028`.
      then PAN, then vendor name (letters and digits only). A match that gives several ERP codes, or none, is not sent.
    - **Not sent:** a bill the worker would refuse is not sent, and the page lists why. That covers ST or other charges,
      rows not adding up to the total, dates that aren't DD-MM-YYYY, and rows with no Laser invoice number.
-   - **Sent once:** a sent bill is recorded in `uploads/<name>.task.json` and cannot be sent again.
+   - **Sent once:** a sent bill is recorded in `uploads/<name>.task.json` and cannot be sent again, also not from a
+     second upload of the same bill (same transporter code and bill number).
    - The worker's results go to its `erp.results.all` queue. They are not shown on this page yet.
 
 ## Database and bucket
@@ -109,7 +110,8 @@ is down, the page shows "Not saved to the database", the terminal logs why, and 
 | `ai_fill.py` | AI fallback for fields OCR missed. Self-check: `uv run ai_fill.py` |
 | `store.py` | Upload → Postgres tables + PDF → bucket. Self-check: `python store.py` |
 | `erp_task.py` | Bill → ERP worker freight task → RabbitMQ. Self-check: `uv run erp_task.py` |
-| `test_samples.py` | Parser tests on `samples/*.pdf`: `uv run --with pytest pytest` (about 30 s) |
+| `test_samples.py` | Parser tests on `samples/*.pdf`: `uv run --with pytest pytest` (about 30 s, runs `test_app.py` too) |
+| `test_app.py` | Server rules without network: edited money must be a number; a bill is sent once, even if uploaded twice |
 | `static/index.html` | Upload page: drop PDFs, see results, "Show invoice" side by side, download JSON |
 | `uploads/` | Created on first upload, not in git: every uploaded PDF, its parsed JSON, and `log.csv` (correct yes/no and why) |
 

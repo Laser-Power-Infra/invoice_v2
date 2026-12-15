@@ -258,6 +258,11 @@ NUMERIC = {"pkgs", "weight", "rate", "amount", "qty", "value", "sr"}
 REQUIRED = ["vendor_pan", "bill_no", "bill_date", "fo_no", "grand_total", "items"]  # PAN: some bills print no GSTIN
 
 
+def missing(bill):
+    """The required fields not read yet, as 'fo_no, grand_total', or None. One rule for OCR, edits and the AI."""
+    return ", ".join(f for f in REQUIRED if not bill.get(f)) or None
+
+
 def fix_fo(s):
     """OCR slips in FO numbers (F + series letter + year + month code 1-9/O/N/D, e.g. FO269, FR26O):
     stray '.' in the serial; a '0' as series letter or month code is the letter O."""
@@ -558,7 +563,7 @@ def parse_bill(boxes):
     bill["bill_date"] = bill["bill_date"] or under_label(boxes, HEADER["bill_date"][0], DATE)
     if len(items) == 1 and items[0].get("amount") is None:
         items[0]["amount"] = bill["sub_total"] or bill["grand_total"]
-    bill["missing"] = ", ".join(f for f in REQUIRED if not bill.get(f)) or None
+    bill["missing"] = missing(bill)
     return bill
 
 

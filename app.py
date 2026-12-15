@@ -108,10 +108,18 @@ async def edit(saved_as: str, request: Request):
 @app.post("/api/ai")
 async def ai(saved_as: str):
     stem = Path(saved_as).name
-    return await run_in_threadpool(change, "ai", stem, lambda r: ask_ai(r, LOGS / f"{stem}.pdf"))
+    no = ai_refusal(stem)
+    if no:
+        return refuse("ai", stem, *no)
+    # Claude can take minutes: ask outside SEND_LOCK so other bills' edits and approvals don't wait, then merge under it
+    info, ans = await run_in_threadpool(ai_fill.ask_missing, LOGS / f"{stem}.pdf", json.loads((LOGS / f"{stem}.json").read_text("utf-8")))
+    return await run_in_threadpool(change, "ai", stem, lambda r: ai_fill.fill(r, info, ans))
 
 
 MONEY = parse_invoices.NUMERIC | {"sub_total", "other_charges", "grand_total"}
+
+
+NUMBER = r"[\d,]+(?:\.\d+)?"  # '1,20,000.50'; not '12k' or '44000 + 100', which num() would misread
 
 
 def apply_edits(r, changes):
@@ -132,20 +140,27 @@ def apply_edits(r, changes):
                 items.append({})
             top = items[int(part[2])]
         v = str(v if v is not None else "").strip()
-        top[part[-1]] = None if not v else parse_invoices.num(v) if part[-1] in MONEY else v
+        if v and part[-1] in MONEY and not re.fullmatch(NUMBER, v):
+            return f"{path}: {v!r} is not a number"
+        top[part[-1]] = None if not v else float(v.replace(",", "")) if part[-1] in MONEY else v
         if path not in r.setdefault("edited", []):
             r["edited"].append(path)
 
 
-def ask_ai(r, pdf):
-    if not (r.get("bill") or {}).get("missing"):
-        return "every required field is already read"
+def ai_refusal(stem):
+    """Why Send to AI can't run for this upload, as (message, status), or None. Checked before the slow call."""
+    src = LOGS / f"{stem}.json"
+    if not stem or not src.exists():
+        return "Upload not found on the server; upload the PDF again.", 404
+    if (LOGS / f"{stem}.task.json").exists():
+        return "Already sent to the ERP worker; it can no longer be changed.", 409
+    if not ai_fill.wanted(json.loads(src.read_text("utf-8")).get("bill")):
+        return "every required field is already read", 422
     if not ai_fill.api_key():
-        return "The AI is not set up on the server: no CLAUDE_API_KEY in .env."
-    if not pdf.exists():
-        return "The scan of this upload is no longer on the server; upload the PDF again."
-    ai_fill.fill(pdf, r)
-    return None  # an AI failure is in r["ai"]["error"] and shown on the page
+        return "The AI is not set up on the server: no CLAUDE_API_KEY in .env.", 422
+    if not (LOGS / f"{stem}.pdf").exists():
+        return "The scan of this upload is no longer on the server; upload the PDF again.", 422
+    return None  # an AI failure later is in r["ai"]["error"] and shown on the page
 
 
 def refuse(action, stem, msg, status):
@@ -181,7 +196,7 @@ def recheck(r):
     """After an edit or an AI fill: missing fields, the freight-order checks and the problems again."""
     bill, fo = r.get("bill"), r.get("freight_order")
     if bill:
-        bill["missing"] = ", ".join(f for f in parse_invoices.REQUIRED if not bill.get(f)) or None
+        bill["missing"] = parse_invoices.missing(bill)
         if fo:
             r["match"] = parse_invoices.match_check(bill, fo)
     r["problems"] = reasons(r)
@@ -202,6 +217,12 @@ def send(stem):
         if problems:
             say.warning("approve %s: NOT SENT, %d problem(s):\n    - %s", stem, len(problems), "\n    - ".join(problems))
             return JSONResponse({"error": "Not sent to the ERP worker", "problems": problems, "task": task}, status_code=422)
+        for p in LOGS.glob("*.task.json"):  # the same bill uploaded twice gets a second upload name
+            old = json.loads(p.read_text("utf-8"))
+            if old.get("id") == task["id"]:
+                say.warning("approve %s: NOT SENT, bill %s was already sent from %s", stem, task["id"], p.name)
+                return JSONResponse({"error": f"This bill was already sent to the ERP worker from upload "
+                                              f"{p.name.removesuffix('.task.json')}.", **old}, status_code=409)
         try:
             erp_task.publish(task)
         except Exception as e:  # broker down, wrong MQ_URL, pika missing: nothing was sent, the user can retry

@@ -1,10 +1,10 @@
 """AI fallback: when OCR could not read required bill fields, send the bill page to Claude and ask only for those.
 Same call shape as auto_ocr (anthropic SDK, messages.parse + Pydantic). Values are shape-checked before use, and
 fields the model marks uncertain are left unread. Any failure leaves the OCR result as it was."""
-import base64, os, re
-from pathlib import Path
+import base64, re
 from pydantic import BaseModel
 import parse_invoices as P
+from erp_task import setting
 
 MODEL = "claude-opus-5-5"
 
@@ -48,12 +48,7 @@ SHAPE = {"vendor_pan": f"^{P.PAN}$", "vendor_gstin": f"^{P.GSTIN}$", "bill_no": 
 
 
 def api_key():
-    """CLAUDE_API_KEY / ANTHROPIC_API_KEY from the environment, else from .env next to this file."""
-    env = Path(__file__).parent / ".env"
-    lines = env.read_text(encoding="utf-8-sig").splitlines() if env.exists() else []
-    file = dict(l.split("=", 1) for l in (l.strip() for l in lines) if "=" in l and not l.startswith("#"))
-    pick = lambda k: os.environ.get(k) or file.get(k, "").strip().strip("\"'")
-    return pick("ANTHROPIC_API_KEY") or pick("CLAUDE_API_KEY")
+    return setting("ANTHROPIC_API_KEY", "CLAUDE_API_KEY")
 
 
 def page_jpeg(pdf, index):
@@ -113,23 +108,34 @@ def merge(bill, ans, wanted):
                           "from": r.from_place or None, "to": r.to_place or None, "amount": r.amount or None}
                          for r in ans.items]
         got.append("items")
-    bill["missing"] = ", ".join(f for f in P.REQUIRED if not bill.get(f)) or None
-    return got
+    return got  # the caller (app.recheck) recomputes bill["missing"] and the checks
 
 
-def fill(pdf, r):
-    """Fill the bill's missing required fields from Claude, in place. No-op when nothing is missing or no key."""
-    bill = r.get("bill") or {}
-    wanted = [f for f in re.split(r",\s*", bill.get("missing") or "") if f in HINTS]
-    if not wanted or not api_key():
-        return
-    r["ai"] = {"model": MODEL, "asked": wanted, "fields": [], "uncertain": [], "error": None}
+def wanted(bill):
+    """The bill's missing required fields the AI can be asked for."""
+    return [f for f in re.split(r",\s*", P.missing(bill or {}) or "") if f in HINTS]
+
+
+def ask_missing(pdf, r):
+    """Ask Claude for r's missing fields. Slow network call (up to minutes): run it outside any lock.
+    Returns (info, answer): info becomes r["ai"]; answer is None when the call failed."""
+    want = wanted(r.get("bill"))
+    info = {"model": MODEL, "asked": want, "fields": [], "uncertain": [], "error": None}
     try:
-        ans, model = ask(page_jpeg(pdf, r.get("bill_page", 0)), wanted)
-        r["ai"] |= {"model": model, "fields": merge(bill, ans, wanted),
-                    "uncertain": [f for f in ans.uncertain if f in wanted]}
+        ans, info["model"] = ask(page_jpeg(pdf, r.get("bill_page", 0)), want)
+        return info, ans
     except Exception as e:  # no network, bad key, refusal: keep the OCR result
-        r["ai"]["error"] = f"{type(e).__name__}: {e}"  # the caller (app.recheck) redoes the checks
+        info["error"] = f"{type(e).__name__}: {e}"
+        return info, None
+
+
+def fill(r, info, ans):
+    """Merge an ask_missing answer into the current copy of r, in place. Only fields still missing now are
+    taken, so an edit saved while Claude was reading is not overwritten."""
+    r["ai"] = info
+    if ans is not None:
+        asked = [f for f in info["asked"] if f in wanted(r.get("bill"))]
+        info |= {"fields": merge(r["bill"], ans, asked), "uncertain": [f for f in ans.uncertain if f in info["asked"]]}
 
 
 if __name__ == "__main__":  # self-check of the merge rules, no network: python ai_fill.py
@@ -142,9 +148,12 @@ if __name__ == "__main__":  # self-check of the merge rules, no network: python 
     assert got == ["vendor_pan", "bill_no", "grand_total", "items"], got  # bill_date uncertain, fo_no not asked
     assert b["vendor_pan"] == "AJGPS3155H" and b["vendor_gstin"] == "19AJGPS3155H1ZX" and b["fo_no"] == "X"
     assert merge(b, ans, ["fo_no"]) == ["fo_no"] and b["fo_no"] == "FO26O-00146"  # 'FO-26O-' repaired
-    assert b["bill_date"] is None and b["missing"] == "bill_date" and b["items"][0]["amount"] == 44000
+    assert b["bill_date"] is None and P.missing(b) == "bill_date" and b["items"][0]["amount"] == 44000
     bad = Fill(vendor_gstin="", vendor_pan=P.BUYER_PAN, bill_no="", bill_date="2026/11/20", fo_no="", grand_total=0,
                items=[], uncertain=[])
     b2 = {}
     assert merge(b2, bad, ["vendor_pan", "bill_date"]) == [] and "vendor_pan" not in b2  # buyer PAN, bad date refused
+    r = {"bill": {"bill_no": "EDITED", "grand_total": None}}  # bill_no typed in while Claude was reading
+    fill(r, {"asked": ["bill_no", "grand_total"], "fields": [], "uncertain": [], "error": None}, ans)
+    assert r["bill"]["bill_no"] == "EDITED" and r["ai"]["fields"] == ["grand_total"], r
     print("ok")

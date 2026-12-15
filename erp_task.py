@@ -4,7 +4,6 @@ import json, os, re, time, urllib.request
 from pathlib import Path
 
 DATA_URL = os.environ.get("ERP_DATA_URL", "http://192.168.1.190:8090")
-PAN_MAP = Path(__file__).parent / "uploads" / "transporters.json"  # not read any more (user: transporter_master only)
 EXCHANGE, KEY, QUEUE = "erp.tasks", "freight", "erp.tasks.freight"  # the exchange routes key freight to QUEUE
 VOUCHER = r"L[A-Za-z0-9]*-\d+"  # freight.rs is_voucher
 _cache = {}
@@ -17,10 +16,6 @@ def table(name):
         with urllib.request.urlopen(f"{DATA_URL}/{name}?limit=100000", timeout=15) as r:  # every upload waits on it
             _cache[name] = (time.time(), rows := json.load(r))
     return rows
-
-
-def sales():  # not called any more (user: transporter code from transporter_master only)
-    return table("oracle_last_3_month_sale")
 
 
 key = lambda s: re.sub(r"[^A-Z0-9]", "", (s or "").upper())  # 'S.N.P.LOGISTIC' == 'S.N.P LOGISTIC'
@@ -39,16 +34,14 @@ def transporter_code(bill, rows):
                   f"PAN {bill.get('vendor_pan') or '-'}, name {bill.get('vendor') or '-'})")
 
 
-def same_voucher(erp, bill):
-    """freight.rs same_voucher: ERP 'LP26Y-03449' is the bill's 'LP26-03449'."""
-    (ep, _, en), (bp, _, bn) = erp.rpartition("-"), bill.rpartition("-")
-    return bool(ep and bp) and en == bn and ep.startswith(bp)
+MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()
 
 
 def dmy(s):
-    """'21/11/2026', '21.11.26' -> '21-11-2026'; anything else is returned as is and fails the check."""
-    m = re.fullmatch(r"(\d{1,2})[./-](\d{1,2})[./-](\d{2}|\d{4})", (s or "").strip())
-    return f"{int(m[1]):02d}-{int(m[2]):02d}-{'20' + m[3] if len(m[3]) == 2 else m[3]}" if m else (s or "")
+    """'21/11/2026', '21.11.26', '26-NOV-26' -> 'DD-MM-YYYY'; anything else is returned as is and fails the check."""
+    m = re.fullmatch(r"(\d{1,2})[./-](\d{1,2}|[A-Za-z]{3})[./-](\d{2}|\d{4})", (s or "").strip())
+    mon = m and (int(m[2]) if m[2].isdigit() else MONTHS.index(m[2].upper()) + 1 if m[2].upper() in MONTHS else None)
+    return f"{int(m[1]):02d}-{mon:02d}-{'20' + m[3] if len(m[3]) == 2 else m[3]}" if mon else (s or "")
 
 
 def nature(v):
@@ -141,8 +134,8 @@ def publish(task):
 
 
 if __name__ == "__main__":  # self-check on made-up data, no network: python erp_task.py
-    assert dmy("21/11/2026") == "21-11-2026" and dmy("1.2.26") == "01-02-2026" and dmy("21-NOV-26") == "21-NOV-26"
-    assert same_voucher("LP26Y-03449", "LP26-03449") and not same_voucher("LP26Y-03449", "LP26-03450")
+    assert dmy("21/11/2026") == "21-11-2026" and dmy("1.2.26") == "01-02-2026" and dmy("26-NOV-26") == "26-11-2026"
+    assert dmy("9-Oct-2026") == "09-10-2026" and dmy("1-Xyz-26") == "1-Xyz-26" and dmy(None) == ""
     m = [{"ACC CODE": "TSN01", "ACC NAME": "S.N.P LOGISTIC", "GSTINNO": None, "PAN": None},
          {"ACC CODE": "TAL07", "ACC NAME": "A L", "GSTINNO": "19AAGCA5934L1ZA", "PAN": "AAGCA5934L"},
          {"ACC CODE": "TAL04", "ACC NAME": "A L", "GSTINNO": "10AAGCA5934L1ZB", "PAN": "AAGCA5934L"}]
