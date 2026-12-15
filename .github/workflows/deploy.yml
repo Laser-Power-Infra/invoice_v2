@@ -38,7 +38,7 @@ jobs:
             uv run python $m.py
           done
       - name: Server rules and the sample bills
-        run: uv run --with pytest pytest -q
+        run: uv run --with pytest --with httpx pytest -q
 
   build-and-push:
     name: Build & Push image

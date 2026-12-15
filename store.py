@@ -42,7 +42,8 @@ def bill_values(r, ip=None, sent=None):
     b = r.get("bill") or {}
     return {"saved_as": r["saved_as"], "file_name": r.get("file"), "uploaded_from": ip,
             **{f: text(b.get(f)) for f in TEXT}, **{f: money(b.get(f)) for f in MONEY},
-            "status": "sent" if sent else "error" if r.get("error") else "query" if r.get("problems") else "correct",
+            "status": "sent" if sent else "rejected" if r.get("review") == "rejected" else "error" if r.get("error")
+                      else "query" if r.get("problems") else "correct",
             "problems": r.get("problems") or [], "erp_problems": r.get("erp_problems") or [], "ai": r.get("ai"),
             "edited": r.get("edited") or [], "freight_order": r.get("freight_order"), "pdf_url": r.get("pdf_url"),
             "sent_task_id": sent["id"] if sent else None,
@@ -117,6 +118,32 @@ def save(r, ip=None, sent=None):
     return bill_id
 
 
+LIST_COLS = ("id, saved_as, file_name, uploaded_at, uploaded_from, vendor, vendor_gstin, vendor_pan, bill_no, bill_date, "
+             "fo_no, sub_total, other_charges, grand_total, status, problems, erp_problems, missing, ai, edited, "
+             "freight_order, pdf_url, sent_task_id, sent_at, updated_at, result->>'error' as error")
+
+
+def list_bills(page=1, size=50):
+    """One page of saved bills, newest first, each with its rows (the History tab)."""
+    global _ready
+    from psycopg2.extras import RealDictCursor
+    c = connect()
+    try:
+        with c, c.cursor(cursor_factory=RealDictCursor) as cur:
+            if not _ready:
+                cur.execute(SCHEMA)
+            cur.execute("select count(*) as n from freight_bills")
+            total = cur.fetchone()["n"]
+            cur.execute(f"select {LIST_COLS}, coalesce((select json_agg(data order by row_no) from freight_bill_rows "
+                        "where bill_id = b.id), '[]') as rows from freight_bills b "
+                        "order by uploaded_at desc, id desc limit %s offset %s", (size, (page - 1) * size))
+            bills = cur.fetchall()
+        _ready = True
+    finally:
+        c.close()
+    return {"total": total, "page": page, "size": size, "bills": bills}
+
+
 if __name__ == "__main__":  # self-check on made-up data, no network: python store.py
     r = {"saved_as": "20261207-1_x", "file": "x.pdf", "problems": [],
          "bill": {"vendor": "A L", "bill_no": "12", "grand_total": 36240.0, "sub_total": "bad",
@@ -124,6 +151,7 @@ if __name__ == "__main__":  # self-check on made-up data, no network: python sto
     v = bill_values(r, "1.2.3.4")
     assert v["status"] == "correct" and v["grand_total"] == 36240.0 and v["sub_total"] is None and v["vendor_pan"] is None
     assert bill_values(r | {"problems": ["x"]})["status"] == "query" and bill_values(r | {"error": "E"})["status"] == "error"
+    assert bill_values(r | {"review": "rejected", "problems": ["x"]})["status"] == "rejected"
     s = bill_values(r, sent={"id": "T:12", "sent_at": "2026-12-07 10:00:00"})
     assert s["status"] == "sent" and s["sent_at"].tzinfo and s["sent_task_id"] == "T:12"
     assert bill_rows(r) == [(0, "C1", None, None, None, None, "HOWRAH", "PUNE", 36240.0, r["bill"]["items"][0])]

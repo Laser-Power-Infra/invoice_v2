@@ -5,7 +5,7 @@ import csv, json, logging, os, re, tempfile, threading, time
 from datetime import datetime, timezone
 from pathlib import Path
 import uvicorn
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
 import ai_fill
@@ -116,6 +116,26 @@ async def ai(saved_as: str):
     return await run_in_threadpool(change, "ai", stem, lambda r: ai_fill.fill(r, info, ans))
 
 
+@app.post("/api/reject")
+async def reject(saved_as: str, request: Request):
+    try:
+        on = bool((await request.json()).get("rejected"))  # {"rejected": true} rejects, false undoes it
+    except (ValueError, AttributeError):
+        return JSONResponse({"error": "The page sent something that is not JSON; reload the page and try again."}, status_code=422)
+    def mark(r):  # kept in the upload's JSON, so a later edit keeps it; the database status follows it
+        if on:
+            r["review"] = "rejected"
+        else:
+            r.pop("review", None)
+    return await run_in_threadpool(change, "reject", Path(saved_as).name, mark)
+
+
+@app.get("/api/bills")
+async def bills(page: int = Query(1, ge=1), size: int = Query(50, ge=1, le=200)):
+    """History tab: saved bills from the database, newest first, one page at a time."""
+    return await run_in_threadpool(store.list_bills, page, size)
+
+
 MONEY = parse_invoices.NUMERIC | {"sub_total", "other_charges", "grand_total"}
 
 
@@ -186,7 +206,7 @@ def change(action, stem, fn):
     ai = r.get("ai") or {}
     detail = (f"AI error: {ai['error']}" if ai.get("error") else
               f"AI filled {ai.get('fields') or 'nothing'}, unsure of {ai.get('uncertain') or 'nothing'}") if action == "ai" \
-        else f"edited {r.get('edited')}"
+        else ("rejected" if r.get("review") else "reject undone") if action == "reject" else f"edited {r.get('edited')}"
     say.info("%s %s: %s | now %s%s", action, stem, detail, "correct" if not r["problems"] else "query: " + "; ".join(r["problems"]),
              f" | ERP would refuse: {'; '.join(r['erp_problems'])}" if r.get("erp_problems") else "")
     return r
@@ -213,6 +233,8 @@ def send(stem):
             say.info("approve %s: already sent earlier, not sent again", stem)
             return JSONResponse({"error": "Already sent to the ERP worker.", **json.loads(done.read_text("utf-8"))}, status_code=409)
         r = json.loads(src.read_text("utf-8"))
+        if r.get("review") == "rejected":
+            return refuse("approve", stem, "This bill was rejected; undo the reject before approving it.", 409)
         task, problems = erp_task.build(r)
         if problems:
             say.warning("approve %s: NOT SENT, %d problem(s):\n    - %s", stem, len(problems), "\n    - ".join(problems))

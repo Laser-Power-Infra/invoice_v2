@@ -106,11 +106,11 @@ is down, the page shows "Not saved to the database", the terminal logs why, and 
 | File | What it is |
 |---|---|
 | `parse_invoices.py` | OCR, parsing and checks (`parse_pdf`, `match_check`, `reasons`) |
-| `app.py` | FastAPI server: `GET /` page, `POST /api/parse` (raw PDF body), `POST /api/edit`, `POST /api/ai`, `POST /api/approve`, `GET /api/health` |
+| `app.py` | FastAPI server: `GET /` page, `POST /api/parse` (raw PDF body), `POST /api/edit`, `POST /api/ai`, `POST /api/approve`, `POST /api/reject` (body `{"rejected": true/false}`, saved), `GET /api/bills?page=&size=` (History tab: saved bills from the database, 50 a page by default), `GET /api/health` |
 | `ai_fill.py` | AI fallback for fields OCR missed. Self-check: `uv run ai_fill.py` |
 | `store.py` | Upload → Postgres tables + PDF → bucket. Self-check: `python store.py` |
 | `erp_task.py` | Bill → ERP worker freight task → RabbitMQ. Self-check: `uv run erp_task.py` |
-| `test_samples.py` | Parser tests on `samples/*.pdf`: `uv run --with pytest pytest` (about 30 s, runs `test_app.py` too) |
+| `test_samples.py` | Parser tests on `samples/*.pdf`: `uv run --with pytest --with httpx pytest` (about 30 s, runs `test_app.py` too) |
 | `test_app.py` | Server rules without network: edited money must be a number; a bill is sent once, even if uploaded twice |
 | `static/index.html` | Upload page: drop PDFs, see results, "Show invoice" side by side, download JSON |
 | `uploads/` | Created on first upload, not in git: every uploaded PDF, its parsed JSON, and `log.csv` (correct yes/no and why) |

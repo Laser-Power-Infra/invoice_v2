@@ -1,4 +1,4 @@
-"""Server rules with no network: reviewer edits, and a bill is sent to the ERP worker only once.  uv run --with pytest pytest"""
+"""Server rules with no network: reviewer edits, reject, a bill is sent to the ERP worker only once.  uv run --with pytest --with httpx pytest"""
 import json
 import app
 
@@ -27,3 +27,18 @@ def test_sent_once(tmp_path, monkeypatch):
     assert app.send("first").status_code == 409  # same upload
     assert app.send("again").status_code == 409  # same bill from another upload
     assert len(sent) == 1
+
+
+def test_reject(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    monkeypatch.setattr(app, "LOGS", tmp_path)
+    monkeypatch.setattr(app, "persist", lambda *a, **k: None)
+    monkeypatch.setattr(app.erp_task, "build", lambda r: ({"id": "T01:B1", "lines": [], "total_net_payable": 0.0}, []))
+    monkeypatch.setattr(app.erp_task, "publish", lambda t: None)
+    (tmp_path / "b.json").write_text(json.dumps({"saved_as": "b"}), encoding="utf-8")
+    c = TestClient(app.app)
+    assert c.post("/api/reject?saved_as=b", json={"rejected": True}).json()["review"] == "rejected"
+    assert app.send("b").status_code == 409  # a rejected bill is never sent
+    assert "review" not in c.post("/api/reject?saved_as=b", json={"rejected": False}).json()
+    assert app.send("b")["id"] == "T01:B1"
+    assert c.post("/api/reject?saved_as=b", json={"rejected": True}).status_code == 409  # sent: too late to reject

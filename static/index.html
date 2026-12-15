@@ -77,6 +77,16 @@
   ::view-transition-old(root), ::view-transition-new(root) { animation:none; mix-blend-mode:normal; }
 
   main { max-width:120rem; margin:0 auto; padding:1.25rem 1.5rem 4rem; display:grid; gap:1rem; }
+  .view { display:grid; gap:1rem; } .view[hidden] { display:none; }
+  .tabs { display:flex; gap:.25rem; border-bottom:1px solid var(--line); }
+  .tabs button { margin-bottom:-1px; padding:.55rem 1rem; border:0; border-bottom:2px solid transparent; background:none; cursor:pointer;
+                 color:var(--ink-2); font:600 .8125rem/1 var(--board); font-stretch:semi-condensed; letter-spacing:.08em; text-transform:uppercase; }
+  .tabs button:hover { color:var(--ink); }
+  .tabs button[aria-selected=true] { color:var(--ink); border-bottom-color:var(--amber); }
+  .pager { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+  .pager p { margin:0 auto 0 0; color:var(--ink-2); font-size:.85rem; }
+  .pager .btn:disabled { cursor:default; }
+  th.w-dt { width:10.5rem; } th.w-pdf { width:5.5rem; }
 
   /* ---------- gate ---------- */
   .gate { display:flex; align-items:center; gap:1rem; padding:1rem 1.25rem; min-height:4.75rem; cursor:pointer;
@@ -245,6 +255,11 @@
 </header>
 
 <main>
+  <div class="tabs" role="tablist" aria-label="Views">
+    <button type="button" role="tab" id="t-up" aria-selected="true" aria-controls="upload">Upload board</button>
+    <button type="button" role="tab" id="t-hist" aria-selected="false" aria-controls="history">History</button>
+  </div>
+  <section class="view" id="upload" role="tabpanel" aria-labelledby="t-up">
   <div class="gate" tabindex="0" role="button" aria-label="Add bill PDFs">
     <div><b id="gate-t">Drop transporter bills here</b>
       <p>Each PDF with its freight order page. Read one at a time, about 20 s each.</p></div>
@@ -263,6 +278,22 @@
       <tbody id="rows"></tbody>
     </table>
   </div>
+  </section>
+
+  <section class="view" id="history" role="tabpanel" aria-labelledby="t-hist" hidden>
+    <div class="pager"><p id="hinfo" aria-live="polite"></p>
+      <button class="btn" type="button" id="hprev">Previous</button><button class="btn" type="button" id="hnext">Next</button></div>
+    <div class="board" id="hboard">
+      <table>
+        <thead><tr>
+          <th scope="col" class="w-dt">Uploaded</th><th scope="col">Bill file</th><th scope="col" class="hide-s">Vendor</th>
+          <th scope="col" class="hide-s">Bill no</th><th scope="col" class="hide-s">Bill date</th><th scope="col" class="hide-s">FO no</th>
+          <th scope="col" class="r hide-s w-amt">Amount</th><th scope="col" class="w-st">Status</th><th scope="col" class="w-pdf">PDF</th>
+        </tr></thead>
+        <tbody id="hrows"></tbody>
+      </table>
+    </div>
+  </section>
 </main>
 <div class="sr" role="status" aria-live="polite" id="say"></div>
 
@@ -422,15 +453,20 @@ function refresh(b) {
 
 // Human gate: a person approves or rejects every read bill; nothing reaches the ERP without it.
 // Approve publishes the freight task (POST /api/approve); the server's uploads/*.task.json stops a second send.
-// shortcut: Reject and the board itself live in this tab only, until the database exists.
+// Reject and Undo are saved too (POST /api/reject). The board holds this tab's uploads; the History tab shows everything saved.
 async function decide(b, v) {
   if (!b.r || b.r.error || b.sending || b.sent || b.editing || b.asking) return;  // never send unsaved or half-read fields
-  if (v === "approved") {
+  if (v === "approved" && b.review) return;  // a rejected bill is undone first
+  if (v !== "approved") {
+    b.editErr = null;
+    const err = await change(b, "/api/reject", { rejected: !!v });
+    if (err) { b.editErr = `${v ? "Not rejected" : "Reject not undone"}: ${err}`; refresh(b); say(`${b.file.name}: ${b.editErr}`); return; }
+  } else {
     b.sending = true; b.sendErr = null; refresh(b); say(`${b.file.name}: sending to the ERP worker...`);
     try {
       const res = await fetch(`/api/approve?saved_as=${encodeURIComponent(b.r.saved_as || "")}`, { method: "POST" });
       const j = await res.json().catch(() => ({}));
-      if (res.ok || res.status === 409) b.sent = j;  // 409: already sent earlier, e.g. before a reload
+      if (res.ok || (res.status === 409 && j.id)) b.sent = j;  // 409 with a task id: already sent earlier, e.g. before a reload
       else b.sendErr = j.problems || [j.error || `Server answered ${res.status}`];
     } catch (e) { b.sendErr = [`Server not reachable: ${e.message}`]; }
     b.sending = false;
@@ -462,8 +498,9 @@ function remove(b) {
 
 let open = null;
 // span only the columns on screen: a colspan over hidden columns makes the fixed table hand their width to them
-const span = () => [...document.querySelectorAll("thead th")].filter(th => getComputedStyle(th).display !== "none").length;
-matchMedia("(max-width:48rem)").onchange = () => { const td = open && open.sheet && open.sheet.cells[0]; if (td) td.colSpan = span(); };
+const span = (t = board) => [...t.querySelectorAll("thead th")].filter(th => getComputedStyle(th).display !== "none").length;
+matchMedia("(max-width:48rem)").onchange = () => { const td = open && open.sheet && open.sheet.cells[0]; if (td) td.colSpan = span();
+  const hd = hist.open && hist.open.sheet.cells[0]; if (hd) hd.colSpan = span(hboard); };
 function close() {
   if (!open) return;
   const b = open, s = b.sheet;
@@ -675,6 +712,85 @@ function download(b) {
 
 function say(msg) { $("#say").textContent = msg; }
 
+// ---------- History: saved bills from the database (GET /api/bills), paged on the server, read-only ----------
+const HSTATUS = { sent: ["approved", "Sent"], correct: ["cleared", "Cleared"], query: ["query", "Query"], error: ["error", "Error"], rejected: ["rejected", "Rejected"] };
+const hrows = $("#hrows"), hboard = $("#hboard"), hinfo = $("#hinfo");
+const hist = { page: 1, size: 50, open: null };
+const when = (v) => v ? new Date(v).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : null;
+
+async function loadHistory(page = hist.page) {
+  hinfo.textContent = "Loading saved bills...";
+  let j;
+  try {
+    const res = await fetch(`/api/bills?page=${page}&size=${hist.size}`);
+    j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || `Server answered ${res.status}`);
+  } catch (e) { hinfo.textContent = `Could not load the saved bills: ${e.message}`; return; }
+  const pages = Math.max(1, Math.ceil(j.total / j.size));
+  if (page > pages) return loadHistory(pages);  // bills were removed since: go to the last page
+  hist.page = page; hist.open = null;
+  hinfo.textContent = `${j.total} saved bill${j.total === 1 ? "" : "s"}, page ${page} of ${pages}`;
+  $("#hprev").disabled = page <= 1; $("#hnext").disabled = page >= pages;
+  hrows.innerHTML = j.bills.length ? "" : `<tr class="ghost-msg"><td colspan="${span(hboard)}">No bills saved yet.</td></tr>`;
+  for (const h of j.bills) {
+    const [s, t] = HSTATUS[h.status] || ["query", h.status];
+    const tr = document.createElement("tr");
+    tr.className = "row"; tr.tabIndex = 0; tr.setAttribute("aria-expanded", "false");
+    tr.innerHTML = `<td>${esc(when(h.uploaded_at) || "")}</td><td class="file" title="${fmt(h.file_name)}">${fmt(h.file_name)}</td>
+      <td class="vendor hide-s" title="${fmt(h.vendor)}">${fmt(h.vendor)}</td><td class="code hide-s">${fmt(h.bill_no)}</td>
+      <td class="code hide-s">${fmt(h.bill_date)}</td><td class="code hide-s">${fmt(h.fo_no)}</td>
+      <td class="r amt hide-s">${fmt(h.grand_total, "grand_total")}</td><td><span class="flap" data-s="${s}">${esc(t)}</span></td>
+      <td>${h.pdf_url ? `<a class="btn" href="${esc(h.pdf_url)}" target="_blank" rel="noopener">Open</a>` : '<span class="nil">none</span>'}</td>`;
+    tr.onclick = (e) => { if (!e.target.closest("a")) hToggle(h, tr); };
+    tr.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); hToggle(h, tr); } };
+    hrows.append(tr);
+  }
+}
+
+function hToggle(h, tr) {
+  const was = hist.open;
+  if (was) { was.tr.classList.remove("open"); was.tr.setAttribute("aria-expanded", "false"); was.sheet.remove(); hist.open = null; hboard.classList.remove("focus"); }
+  if (was && was.tr === tr) return;
+  const sheet = document.createElement("tr");
+  sheet.className = "sheet";
+  sheet.innerHTML = `<td colspan="${span(hboard)}"><div class="fold"><div><div class="sheet-in"><div>${hbody(h)}</div>
+    <div class="plate">${h.pdf_url ? `<iframe src="${esc(h.pdf_url)}#view=FitH&navpanes=0" title="Scan of ${fmt(h.file_name)}"></iframe>`
+      : '<div class="info">This PDF is not in the bucket.</div>'}</div></div></div></div></td>`;
+  tr.after(sheet);
+  tr.classList.add("open"); tr.setAttribute("aria-expanded", "true"); hboard.classList.add("focus");
+  hist.open = { tr, sheet };
+  requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add("open")));
+}
+
+function hbody(h) {
+  const [s, t] = HSTATUS[h.status] || ["query", h.status];
+  const ai = h.ai || {}, fo = h.freight_order;
+  const words = (h.problems || []).filter(x => x !== "error").map(x => PROBLEM[x] || x.replace(/^missing /, "Not read: ").replace(/_/g, " "))
+    .concat(h.error ? [`The PDF could not be read: ${h.error}`] : [], (h.erp_problems || []).map(x => `ERP worker would refuse: ${x}`),
+            ai.fields?.length ? [`Read by AI: ${ai.fields.map(label).join(", ")}`] : [], ai.error ? [`AI fallback failed: ${ai.error}`] : []);
+  const info = { file: h.file_name, saved_as: h.saved_as, uploaded_at: when(h.uploaded_at), uploaded_from: h.uploaded_from,
+    vendor: h.vendor, vendor_gstin: h.vendor_gstin, vendor_pan: h.vendor_pan, bill_no: h.bill_no, bill_date: h.bill_date, fo_no: h.fo_no,
+    sub_total: h.sub_total, other_charges: h.other_charges, grand_total: h.grand_total, missing: h.missing,
+    edited_by_hand: (h.edited || []).join(", ") || null, sent_task_id: h.sent_task_id, sent_at: when(h.sent_at), updated_at: when(h.updated_at) };
+  return `<div class="verdict"><span class="flap" data-s="${s}">${esc(t)}</span>
+      <div>${words.length ? `<ul>${words.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : "<p>All required fields were read and the bill agrees with the freight order.</p>"}</div>
+      <div class="acts">${h.pdf_url ? `<a class="btn" href="${esc(h.pdf_url)}" target="_blank" rel="noopener">Open PDF</a>` : ""}</div></div>
+    <h3>Bill</h3>${block(info, [], new Set(), new Set())}
+    <h3>Bill rows</h3>${rows(h.rows)}
+    ${fo ? `<h3>Freight order</h3>${block(fo, ["items"], new Set(), new Set())}<h3>Freight order rows</h3>${rows(fo.items)}`
+         : "<h3>Freight order</h3><div class=\"info\">No freight order page was read.</div>"}`;
+}
+
+function view(showHistory) {
+  $("#upload").hidden = showHistory; $("#history").hidden = !showHistory;
+  $("#t-up").setAttribute("aria-selected", !showHistory); $("#t-hist").setAttribute("aria-selected", showHistory);
+  if (showHistory) loadHistory();  // every time, so bills read since show up
+}
+$("#t-up").onclick = () => view(false);
+$("#t-hist").onclick = () => view(true);
+$("#hprev").onclick = () => loadHistory(hist.page - 1);
+$("#hnext").onclick = () => loadHistory(hist.page + 1);
+
 const gate = $(".gate"), input = $("input[type=file]"), gateT = $("#gate-t");
 let depth = 0;
 gate.onclick = () => input.click();
@@ -689,7 +805,7 @@ gate.ondrop = e => { e.preventDefault(); depth = 0; gate.classList.remove("over"
   [...e.dataTransfer.files].forEach(add); };
 // a file dropped outside the gate would otherwise open in the tab and lose the board
 addEventListener("dragover", e => e.preventDefault());
-addEventListener("drop", e => { e.preventDefault(); if (!gate.contains(e.target)) [...e.dataTransfer.files].forEach(add); });
+addEventListener("drop", e => { e.preventDefault(); if (!gate.contains(e.target) && e.dataTransfer.files.length) { view(false); [...e.dataTransfer.files].forEach(add); } });
 addEventListener("keydown", e => { if (e.key === "Escape") close(); });
 const themeBtn = $("#theme"), root = document.documentElement;
 const paintTheme = () => { const light = root.dataset.theme === "light";
